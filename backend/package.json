@@ -1,0 +1,21 @@
+{
+  "name": "@geoheritage/backend",
+  "version": "1.0.0",
+  "description": "Backend for the GeoHeritage app",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "tsx watch main.ts",
+    "build": "tsc",
+    "start": "node dist/main.js"
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@geoheritage/types": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

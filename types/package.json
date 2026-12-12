@@ -1,0 +1,9 @@
+{
+  "name": "@geoheritage/types",
+  "version": "1.0.0",
+  "description": "Types for the GeoHeritage app",
+  "main": "index.ts",
+  "types": "index.ts",
+  "license": "ISC",
+  "type": "module"
+}

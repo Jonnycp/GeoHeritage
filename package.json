@@ -1,0 +1,36 @@
+{
+  "name": "geoheritage",
+  "version": "1.0.0",
+  "description": "Location-based offline-first game",
+  "keywords": [
+    "location-based",
+    "game",
+    "heritage",
+    "city",
+    "gps",
+    "offline"
+  ],
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend",
+    "types"
+  ],
+  "homepage": "https://github.com/jonnycp/geoHeritage#readme",
+  "bugs": {
+    "url": "https://github.com/jonnycp/geoHeritage/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jonnycp/geoHeritage.git"
+  },
+  "license": "ISC",
+  "author": "Jonathan Caputo, Matteo Romano, Francesca Augello, Federica Vernì",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "dev:frontend": "npm run dev -w frontend",
+    "dev:api": "npm run dev -w backend",
+    "test": "npm run test -w frontend"
+  }
+}
