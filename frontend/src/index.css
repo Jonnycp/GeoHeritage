@@ -13,6 +13,10 @@
   --color-bg: linear-gradient(180deg, #bfe3ee 0%, #ddf5ef 100%);
   --color-alert: #fff1c7;
 
+  --color-paper:#FBF0D4; 
+  --color-paper-border:#D9A85F; 
+  --color-paper-text:#6B4A2B;
+
   --font-title: "Fredoka", system-ui, sans-serif;
   --font-text: "Nunito", system-ui, sans-serif;
 
