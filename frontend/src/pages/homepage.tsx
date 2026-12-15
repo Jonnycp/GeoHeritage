@@ -1,6 +1,6 @@
 import { useState } from "react";
-import SearchBar from "../components/SearchBar";
-import ProfileBadge from "../components/ProfileBadge";
+import SearchBar from "../components/ui/Searchbar";
+import ProfileBadge from "../components/ui/ProfileBadge";
 import profileImg from "../../assets/profilo.png"; // <-- metti il nome vero del file
 
 export default function HomePage() {
