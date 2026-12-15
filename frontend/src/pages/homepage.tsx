@@ -1,7 +1,7 @@
 import { useState } from "react";
 import SearchBar from "../components/ui/Searchbar";
 import ProfileBadge from "../components/ui/ProfileBadge";
-import profileImg from "../../assets/profilo.png"; // <-- metti il nome vero del file
+import profileImg from "../../assets/jo.png"; // <-- metti il nome vero del file
 
 export default function HomePage() {
   const [query, setQuery] = useState("");
