@@ -102,7 +102,7 @@ export default function HomePage() {
       </div>
 
       {/* RESTO DELLO SCHERMO: Mappa da sotto le pillole fino in fondo */}
-      <div className="relative flex-1 w-full">
+      <div className="relative flex-1 w-full overflow-hidden">
         <div className="absolute inset-0 z-0 isolate">
           <ExploreMap
             stops={MOCK_STOPS}
@@ -112,7 +112,7 @@ export default function HomePage() {
 
         {/* Card "Percorsi vicini a te" appoggiata in basso sopra la mappa */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-24">
-          <div className="pointer-events-auto">
+          <div className="pointer-events-none">
             <NearbyRoutes
               routes={MOCK_ROUTES}
               onSeeAll={() => console.log("Vedi tutti")}

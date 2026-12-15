@@ -1,8 +1,10 @@
+import { memo, useMemo, useRef } from "react";
 import MapboxMap, {
   Marker,
   Source,
   Layer,
   GeolocateControl,
+  type MapRef,
 } from "react-map-gl/mapbox";
 import { Icon } from "@iconify/react";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -27,18 +29,24 @@ const PIN_COLORS: Record<MapStop["color"], string> = {
   coral: "bg-[#ff6b6b]",
 };
 
-export default function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
-  const routeGeoJson = {
-    type: "Feature" as const,
-    properties: {},
-    geometry: {
-      type: "LineString" as const,
-      coordinates: stops.map((s) => [s.lng, s.lat]),
-    },
-  };
+function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
+  const mapRef = useRef<MapRef>(null);
+
+  const routeGeoJson = useMemo(
+    () => ({
+      type: "Feature" as const,
+      properties: {},
+      geometry: {
+        type: "LineString" as const,
+        coordinates: stops.map((s) => [s.lng, s.lat]),
+      },
+    }),
+    [stops]
+  );
 
   return (
     <MapboxMap
+      ref={mapRef}
       mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
       initialViewState={{
         longitude: 16.8719,
@@ -51,10 +59,10 @@ export default function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
       attributionControl={false}
     >
       <GeolocateControl
-            position="top-right"
-            trackUserLocation
-            showUserHeading
-        />
+        position="top-right"
+        trackUserLocation
+        showUserHeading
+      />
 
       <Source id="route-line" type="geojson" data={routeGeoJson}>
         <Layer
@@ -83,7 +91,7 @@ export default function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
           }}
         >
           <div className="group relative flex cursor-pointer flex-col items-center">
-            <span className="mb-1.5 whitespace-nowrap rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-text shadow-soft">
+            <span className="pointer-events-none mb-1.5 whitespace-nowrap rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-text shadow-soft">
               {stop.name}
             </span>
 
@@ -100,3 +108,5 @@ export default function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
     </MapboxMap>
   );
 }
+
+export default memo(ExploreMap);
