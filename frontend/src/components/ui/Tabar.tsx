@@ -20,7 +20,7 @@ export default function Tabar({
   onSelectTab,
 }: BottomTabBarProps) {
   return (
-    <nav className="fixed bottom-4 left-4 right-4 z-50 flex items-center justify-between rounded-full border-2 border-white bg-white/95 p-1.5 shadow-lg backdrop-blur-md">
+    <nav className="fixed bottom-4 left-4 right-4 z-50 flex items-center justify-between rounded-full bg-white/62 p-1.5 shadow-glass backdrop-blur-md">
       {TABS.map((tab) => {
         const isActive = activeTab === tab.id;
 
@@ -31,8 +31,8 @@ export default function Tabar({
             onClick={() => onSelectTab(tab.id)}
             className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-2 transition-all active:scale-95 ${
               isActive
-                ? "bg-[#1ca898] text-white shadow-sm"
-                : "text-[#2c3e45]"
+                ? "bg-secondary text-white shadow-soft"
+                : "text-text"
             }`}
           >
             <Icon icon={tab.icon} className="h-5 w-5" />

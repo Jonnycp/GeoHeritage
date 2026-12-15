@@ -10,9 +10,9 @@ export default function SearchBar({
   placeholder = "Cerca percorsi vicino a te",
 }: SearchBarProps) {
   return (
-    <div className="flex flex-1 items-center gap-2.5 rounded-full border-2 border-white bg-[#eef5f6] px-4 py-3 shadow-sm">
+    <div className="flex flex-1 items-center gap-2.5 rounded-full bg-white/85 px-4 py-3 shadow-glass backdrop-blur-sm">
       <svg
-        className="h-5 w-5 shrink-0 text-[#5b6e74]"
+        className="h-5 w-5 shrink-0 text-text-darker"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -29,7 +29,7 @@ export default function SearchBar({
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-transparent text-base text-[#1f333a] placeholder-[#6b7f85] outline-none"
+        className="w-full bg-transparent text-base text-text placeholder:text-text-darker outline-none"
       />
     </div>
   );

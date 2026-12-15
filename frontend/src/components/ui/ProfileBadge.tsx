@@ -14,7 +14,7 @@ export default function ProfileBadge({
       type="button"
       onClick={onClick}
       aria-label="Profilo"
-      className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-[#f9c835] text-xl font-bold text-[#1a252c] shadow-sm active:scale-95 transition-transform"
+      className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-alert text-xl font-bold text-text shadow-soft transition-transform active:scale-95"
     >
       {imageUrl ? (
         <img
