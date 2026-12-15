@@ -1,54 +1,13 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import SearchBar from "../components/ui/Searchbar";
 import ProfileBadge from "../components/ui/ProfileBadge";
 import profileImg from "../../assets/jo.png"; 
 import Pills from "../components/ui/Pill";
 import Tabar, { type TabId } from "../components/ui/Tabar";
-import NearbyRoutes, { type RouteItem } from "../components/ui/NearbyRoutes";
+import NearbyRoutes from "../components/ui/NearbyRoutes";
 import ExploreMap, { type MapStop } from "../components/ui/Exploremap";
-
-//Questo ovviamente verrà tolto è solo per provare
-const MOCK_ROUTES: RouteItem[] = [
-  {
-    id: 1,
-    imageUrl: "../../assets/dani.png",
-    title: "Tracce di San Nicola",
-    plays: 326,
-    durationMinutes: 90,
-    stopsCount: 5,
-    distanceMeters: 350,
-    badge: "Consigliato",
-  },
-  {
-    id: 2,
-    imageUrl: "../../assets/barba.png",
-    title: "Bari Vecchia Segreta",
-    plays: 148,
-    durationMinutes: 60,
-    stopsCount: 4,
-    distanceMeters: 500,
-  },
-
-  {
-    id: 3,
-    imageUrl: "../../assets/fede.png",
-    title: "Qualcuno si è laureata",
-    plays: 28,
-    durationMinutes: 10,
-    stopsCount: 2,
-    distanceMeters: 1000,
-  },
-
-  {
-    id: 4,
-    imageUrl: "../../assets/jo.png",
-    title: "Stai Hackerando Lan Schooles?",
-    plays: 156,
-    durationMinutes: 14,
-    stopsCount: 7,
-    distanceMeters: 1500,
-  },
-];
+import { MOCK_ROUTES } from "../data/routes";
 
 const MOCK_STOPS: MapStop[] = [
   { id: 1, name: "Basilica di San Nicola", lat: 41.1302, lng: 16.8703, color: "secondary" },
@@ -57,6 +16,7 @@ const MOCK_STOPS: MapStop[] = [
 ];
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const FILTERS = ["Tutti", "Nuovi", "Preferiti", "Amici"];
   const [query, setQuery] = useState("");
 
@@ -116,7 +76,7 @@ export default function HomePage() {
             <NearbyRoutes
               routes={MOCK_ROUTES}
               onSeeAll={() => console.log("Vedi tutti")}
-              onOpenRoute={(id) => console.log("Apri percorso", id)}
+              onOpenRoute={(id) => navigate(`/percorso/${id}`)}
             />
           </div>
         </div>
