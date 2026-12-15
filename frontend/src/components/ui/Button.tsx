@@ -4,7 +4,7 @@ type Props = React.ComponentProps<"button"> & {
 
 const Button = ({ variant = "primary", className = "", children, ...props }: Props) => {
   const base =
-    "w-full rounded-full py-3.5 font-title text-lg font-semibold transition active:translate-y-1 active:shadow-none";
+    "w-full select-none rounded-full py-3.5 font-title text-lg font-semibold transition active:translate-y-1 active:shadow-none";
   const stili = {
     primary:
       "bg-primary text-white shadow-[0_6px_0_var(--color-primary-darker)]",
