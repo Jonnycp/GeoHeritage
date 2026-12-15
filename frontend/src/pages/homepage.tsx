@@ -3,12 +3,15 @@ import SearchBar from "../components/ui/Searchbar";
 import ProfileBadge from "../components/ui/ProfileBadge";
 import profileImg from "../../assets/jo.png"; 
 import FilterPills from "../components/ui/Pill";
+import BottomTabBar, { type TabId } from "../components/ui/Tabar";
 
 export default function HomePage() {
   const FILTERS = ["Tutti", "Nuovi", "Preferiti", "Amici"];
   const [query, setQuery] = useState("");
 
   const [activeFilter, setActiveFilter] = useState("Tutti");
+
+  const [activeTab, setActiveTab] = useState<TabId>("esplora");
   
 
   return (
@@ -28,6 +31,10 @@ export default function HomePage() {
             onSelect={setActiveFilter}
           />
       </div>
+
+      <footer>
+        <BottomTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
+      </footer>
 
     </div>
   );
