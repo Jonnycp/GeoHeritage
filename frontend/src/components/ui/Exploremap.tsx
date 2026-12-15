@@ -51,10 +51,11 @@ export default function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
       attributionControl={false}
     >
       <GeolocateControl
-        position="top-right"
-        trackUserLocation
-        showUserHeading
-      />
+            position="top-right"
+            style={{ marginTop: 71, marginRight: 16 }}
+            trackUserLocation
+            showUserHeading
+        />
 
       <Source id="route-line" type="geojson" data={routeGeoJson}>
         <Layer
