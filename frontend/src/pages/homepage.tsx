@@ -5,6 +5,7 @@ import profileImg from "../../assets/jo.png";
 import Pills from "../components/ui/Pill";
 import Tabar, { type TabId } from "../components/ui/Tabar";
 import NearbyRoutes, { type RouteItem } from "../components/ui/NearbyRoutes";
+import ExploreMap, { type MapStop } from "../components/ui/Exploremap";
 
 const MOCK_ROUTES: RouteItem[] = [
   {
@@ -28,6 +29,12 @@ const MOCK_ROUTES: RouteItem[] = [
   },
 ];
 
+const MOCK_STOPS: MapStop[] = [
+  { id: 1, name: "Basilica di San Nicola", lat: 41.1302, lng: 16.8703, color: "secondary" },
+  { id: 2, name: "Piazza Mercantile", lat: 41.1268, lng: 16.8726, color: "primary" },
+  { id: 3, name: "Castello Svevo", lat: 41.1282, lng: 16.8668, color: "yellow" },
+];
+
 export default function HomePage() {
   const FILTERS = ["Tutti", "Nuovi", "Preferiti", "Amici"];
   const [query, setQuery] = useState("");
@@ -39,6 +46,13 @@ export default function HomePage() {
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden pb-24">
+        {/* SFONDO: Mappa a tutto schermo */}
+        <div className="absolute inset-0 z-0">
+            <ExploreMap
+                stops={MOCK_STOPS}
+                onSelectStop={(stop) => console.log("Tappa cliccata:", stop.name)}
+        />
+    </div>
       <header className="flex items-center gap-3 p-4">
         <SearchBar value={query} onChange={setQuery} />
         <ProfileBadge
@@ -54,6 +68,8 @@ export default function HomePage() {
             onSelect={setActiveFilter}
           />
       </div>
+
+      <main className="pointer-events-none flex-1" />
 
       <NearbyRoutes
         routes={MOCK_ROUTES}
