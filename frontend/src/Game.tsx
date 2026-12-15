@@ -1,3 +1,6 @@
+import { RouterProvider } from "react-router";
+import { router } from "./router";
+
 export default function Game() {
-  return <div className="h-screen">Game</div>;
+  return <RouterProvider router={router} />;
 }
