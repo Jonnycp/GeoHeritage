@@ -52,7 +52,6 @@ export default function ExploreMap({ stops, onSelectStop }: ExploreMapProps) {
     >
       <GeolocateControl
             position="top-right"
-            style={{ marginTop: 71, marginRight: 16 }}
             trackUserLocation
             showUserHeading
         />

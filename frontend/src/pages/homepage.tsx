@@ -63,45 +63,66 @@ export default function HomePage() {
   const [activeFilter, setActiveFilter] = useState("Tutti");
 
   const [activeTab, setActiveTab] = useState<TabId>("esplora");
+
+  function jo()  {
+    setActiveTab("profilo")
+    alert("Stai hackerando ancora?")
+  }
   
 
-  return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden pb-24">
-        {/* SFONDO: Mappa a tutto schermo */}
-        <div className="absolute inset-0 z-0">
-            <ExploreMap
-                stops={MOCK_STOPS}
-                onSelectStop={(stop) => console.log("Tappa cliccata:", stop.name)}
-        />
-    </div>
-      <header className="flex items-center gap-3 p-4">
-        <SearchBar value={query} onChange={setQuery} />
-        <ProfileBadge
-          imageUrl={profileImg}
-          onClick={() => alert("STAI HACKERANDO LAN SCHOOL FILES?")}
-        />
-      </header>
-
-      <div className="Pilloline">
-        <Pills
-            options={FILTERS}
-            selected={activeFilter}
-            onSelect={setActiveFilter}
+ return (
+    <div className="relative flex h-dvh w-full flex-col overflow-hidden">
+      {/* TOP: Sfondo azzurro + Search + Pillole (sopra alla mappa) */}
+      <div className="relative z-20 shrink-0 bg-gradient-to-b from-[#bfe3ee] to-[#d5eff4] pb-3">
+        <header className="flex items-center gap-3 px-4 pt-9 pb-3">
+          <SearchBar value={query} onChange={setQuery} />
+          <ProfileBadge
+              imageUrl={profileImg}
+              onClick={jo}
           />
+        </header>
+
+        <Pills
+          options={FILTERS}
+          selected={activeFilter}
+          onSelect={setActiveFilter}
+        />
+
+        {/* Ondina bianca morbida di stacco tra le pillole e la mappa */}
+        <svg
+          viewBox="0 0 390 14"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute -bottom-3 left-0 h-3.5 w-full text-white/90"
+        >
+          <path
+            d="M0,0 Q95,14 195,7 T390,4 L390,0 Z"
+            fill="currentColor"
+          />
+        </svg>
       </div>
 
-      <main className="pointer-events-none flex-1" />
+      {/* RESTO DELLO SCHERMO: Mappa da sotto le pillole fino in fondo */}
+      <div className="relative flex-1 w-full">
+        <div className="absolute inset-0 z-0 isolate">
+          <ExploreMap
+            stops={MOCK_STOPS}
+            onSelectStop={(stop) => console.log("Tappa cliccata:", stop.name)}
+          />
+        </div>
 
-      <NearbyRoutes
-        routes={MOCK_ROUTES}
-        onSeeAll={() => console.log("Vedi tutti")}
-        onOpenRoute={(id) => console.log("Apri percorso", id)}
-        />
+        {/* Card "Percorsi vicini a te" appoggiata in basso sopra la mappa */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-24">
+          <div className="pointer-events-auto">
+            <NearbyRoutes
+              routes={MOCK_ROUTES}
+              onSeeAll={() => console.log("Vedi tutti")}
+              onOpenRoute={(id) => console.log("Apri percorso", id)}
+            />
+          </div>
+        </div>
+      </div>
 
-      <footer>
-        <Tabar activeTab={activeTab} onSelectTab={setActiveTab} />
-      </footer>
-
+      <Tabar activeTab={activeTab} onSelectTab={setActiveTab} />
     </div>
   );
 }
