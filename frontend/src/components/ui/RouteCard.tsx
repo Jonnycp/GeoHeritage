@@ -45,7 +45,7 @@ export default function RouteCard({
             <span className="h-4 w-4 rounded-full border-2 border-white bg-secondary" />
           </div>
           <span className="text-xs font-bold text-text">
-            {plays} giocate
+            {plays} giocatori hanno già partecipato
           </span>
         </div>
       </div>

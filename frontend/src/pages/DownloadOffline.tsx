@@ -64,7 +64,6 @@ export default function DownloadOffline() {
   const route = getRouteById(id);
 
   const [progress, setProgress] = useState(0);
-  const [startMessage, setStartMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!route) return;
@@ -256,27 +255,10 @@ export default function DownloadOffline() {
 
       {/* Pulsante finale "Inizia a giocare" */}
       <div className="relative z-10 mt-auto flex flex-col gap-3 pt-6">
-        {startMessage && (
-          <div
-            role="status"
-            className="flex items-center justify-center gap-2 rounded-2xl bg-alert px-4 py-2.5 text-center text-xs font-bold text-text shadow-soft"
-          >
-            <Icon
-              icon="lucide:check-circle-2"
-              className="h-4 w-4 shrink-0 text-secondary-darker"
-            />
-            <span>{startMessage}</span>
-          </div>
-        )}
-
         {isComplete ? (
           <Button
             variant="primary"
-            onClick={() =>
-              setStartMessage(
-                `Avvio di "${route.title}" pronto! (schermata di gioco in arrivo)`
-              )
-            }
+            onClick={() => navigate(`/percorso/${route.id}/gioca`)}
           >
             Inizia a giocare
           </Button>

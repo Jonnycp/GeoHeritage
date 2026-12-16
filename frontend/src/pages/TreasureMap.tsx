@@ -483,13 +483,8 @@ export default function TreasureMap() {
   }
 
   function handleContinue() {
-    if (!nextStop) {
-      setFeedback(
-        `Hai completato tutte le ${totalStops} tappe e raccolto ${cardsCount} carte!`
-      );
-      return;
-    }
-    handleStopPress(nextStop);
+    if (!route) return;
+    navigate(`/percorso/${route.id}/gioca`);
   }
 
   return (
