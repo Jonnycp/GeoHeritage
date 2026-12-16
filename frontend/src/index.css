@@ -42,3 +42,54 @@
     overscroll-behavior: none;
   }
 }
+
+.arrival-backdrop {
+  background: linear-gradient(180deg, rgb(55 160 157 / 88%), rgb(34 153 126 / 88%));
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.arrival-rings {
+  aspect-ratio: 1;
+}
+
+.arrival-ring {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 22%);
+  animation: arrival-wave 3s ease-out infinite;
+}
+
+.arrival-ring-one {
+  inset: 0;
+}
+
+.arrival-ring-two {
+  inset: 18%;
+  animation-delay: 0.65s;
+}
+
+.arrival-ring-three {
+  inset: 34%;
+  animation-delay: 1.3s;
+}
+
+@keyframes arrival-wave {
+  0% {
+    opacity: 0.1;
+    transform: scale(0.78);
+  }
+  45% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival-ring {
+    animation: none;
+  }
+}

@@ -10,6 +10,7 @@ import { Icon } from "@iconify/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import gabbianoOcchiali from "../../assets/mascot/gabbianoOcchiali.svg";
 import Button from "../components/ui/Button";
+import ArrivalScreen from "../components/ui/ArrivalScreen";
 import { getRouteById } from "../data/routes";
 
 interface RouteProgress {
@@ -143,6 +144,7 @@ export default function GameMode() {
     lat: number;
     lng: number;
   } | null>(null);
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(() =>
     "geolocation" in navigator
       ? null
@@ -151,6 +153,9 @@ export default function GameMode() {
   const [geofenceState, setGeofenceState] = useState<GeofenceState>("INACTIVE");
   const [challengeNotice, setChallengeNotice] = useState<string | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showArrivalScreen, setShowArrivalScreen] = useState(false);
+  const arrivalNotifiedRef = useRef(false);
+  const hasCenteredOnUserRef = useRef(false);
 
   const totalStops = route?.stops.length ?? 0;
   const completedCount = Math.min(progress.completedStops, totalStops);
@@ -200,6 +205,18 @@ export default function GameMode() {
     return () => navigator.geolocation.clearWatch(watchId);
   }, []);
 
+  useEffect(() => {
+    if (!isMapLoaded || !userCoords || hasCenteredOnUserRef.current) return;
+    if (!mapRef.current) return;
+
+    mapRef.current.flyTo({
+      center: [userCoords.lng, userCoords.lat],
+      zoom: 16.5,
+      duration: 700,
+    });
+    hasCenteredOnUserRef.current = true;
+  }, [isMapLoaded, userCoords]);
+
   const distanceMeters = useMemo(() => {
     if (!userCoords || !nextStop) return null;
     return haversineMeters(
@@ -229,6 +246,45 @@ export default function GameMode() {
       return prev === "INACTIVE" ? "INACTIVE" : "BUFFER";
     });
   }, [distanceMeters]);
+
+  useEffect(() => {
+    if (geofenceState === "INACTIVE") {
+      arrivalNotifiedRef.current = false;
+      setShowArrivalScreen(false);
+      return;
+    }
+    if (geofenceState !== "ACTIVE" || arrivalNotifiedRef.current) return;
+
+    arrivalNotifiedRef.current = true;
+    setShowArrivalScreen(true);
+    navigator.vibrate?.([120, 60, 120]);
+
+    if (typeof window.AudioContext === "undefined") return;
+    const audio = new window.AudioContext();
+    const playTone = () => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(740, audio.currentTime);
+      oscillator.frequency.setValueAtTime(988, audio.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.001, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.16, audio.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.36);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start();
+      oscillator.stop(audio.currentTime + 0.36);
+      oscillator.addEventListener("ended", () => void audio.close(), {
+        once: true,
+      });
+    };
+
+    if (audio.state === "suspended") {
+      void audio.resume().then(playTone, () => void audio.close());
+    } else {
+      playTone();
+    }
+  }, [geofenceState]);
 
   const completedLineGeoJson = useMemo(() => {
     const stops = route?.stops ?? [];
@@ -269,6 +325,7 @@ export default function GameMode() {
   }, [route, nextStop]);
 
   function handleMapLoad() {
+    setIsMapLoaded(true);
     const stops = route?.stops ?? [];
     if (!mapRef.current || stops.length < 2) return;
     const lngs = stops.map((s) => s.lng);
@@ -651,6 +708,20 @@ export default function GameMode() {
       </div>
 
       {/* Avviso di conferma uscita dalla partita */}
+      {showArrivalScreen && nextStop && (
+        <ArrivalScreen
+          stop={nextStop}
+          totalStops={totalStops}
+          onDiscoverStory={() => {
+            setShowArrivalScreen(false);
+            setChallengeNotice(
+              `La storia di ${nextStop.name} sarà disponibile a breve.`
+            );
+          }}
+          onLater={() => setShowArrivalScreen(false)}
+        />
+      )}
+
       {showExitConfirm && (
         <div
           role="dialog"
