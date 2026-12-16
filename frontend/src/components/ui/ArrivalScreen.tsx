@@ -6,14 +6,14 @@ interface ArrivalScreenProps {
   stop: RouteStop;
   totalStops: number;
   onDiscoverStory: () => void;
-  onLater: () => void;
+  onClose: () => void;
 }
 
 export default function ArrivalScreen({
   stop,
   totalStops,
   onDiscoverStory,
-  onLater,
+  onClose,
 }: ArrivalScreenProps) {
   return (
     <section
@@ -22,6 +22,15 @@ export default function ArrivalScreen({
       aria-labelledby="arrival-title"
       className="arrival-backdrop fixed inset-0 z-40 flex min-h-dvh flex-col items-center overflow-y-auto px-6 pb-5 pt-14 text-white"
     >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Torna alla schermata di gioco"
+        className="fixed left-4 top-[calc(env(safe-area-inset-top)+1rem)] z-50 flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/20 text-white shadow-soft backdrop-blur-sm transition-transform active:scale-95"
+      >
+        <Icon icon="lucide:x" className="h-6 w-6" />
+      </button>
+
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <Icon icon="lucide:star" className="absolute left-[12%] top-[15%] h-6 w-6 fill-[#f9c835] text-white drop-shadow" />
         <Icon icon="lucide:star" className="absolute right-[16%] top-[11%] h-4 w-4 fill-[#ff6b6b] text-white drop-shadow" />
@@ -55,7 +64,7 @@ export default function ArrivalScreen({
           <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/20 px-3 py-1.5 text-xs font-extrabold shadow-sm backdrop-blur-sm">
             <Icon icon="lucide:smartphone" className="h-4 w-4" />
             <span>
-              Tappa {stop.order} di {totalStops} · avviso attivo
+              Tappa {stop.order} di {totalStops}
             </span>
           </div>
         </div>
@@ -79,13 +88,6 @@ export default function ArrivalScreen({
             className="w-full rounded-full bg-primary py-3.5 font-title text-lg font-bold text-white shadow-[0_6px_0_var(--color-primary-darker)] transition active:translate-y-1 active:shadow-none"
           >
             Scopri la storia
-          </button>
-          <button
-            type="button"
-            onClick={onLater}
-            className="mt-3 w-full py-1 text-sm font-extrabold text-white"
-          >
-            Più tardi
           </button>
         </div>
       </div>

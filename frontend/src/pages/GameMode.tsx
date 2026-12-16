@@ -718,7 +718,7 @@ export default function GameMode() {
               `La storia di ${nextStop.name} sarà disponibile a breve.`
             );
           }}
-          onLater={() => setShowArrivalScreen(false)}
+          onClose={() => setShowArrivalScreen(false)}
         />
       )}
 
