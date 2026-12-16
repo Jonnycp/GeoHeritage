@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
 import Button from "../components/ui/Button";
 import {
@@ -347,7 +347,10 @@ function StopIsland({
 export default function TreasureMap() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const route = getRouteById(id);
+  const isFromGame =
+    (location.state as { from?: string } | null)?.from === "game";
 
   const [progress] = useState<RouteProgress>(() =>
     route
@@ -484,7 +487,11 @@ export default function TreasureMap() {
 
   function handleContinue() {
     if (!route) return;
-    navigate(`/percorso/${route.id}/gioca`);
+    if (isFromGame) {
+      navigate(`/percorso/${route.id}/gioca`);
+    } else {
+      navigate(`/percorso/${route.id}/download`);
+    }
   }
 
   return (
@@ -665,9 +672,11 @@ export default function TreasureMap() {
         )}
 
         <Button variant="primary" onClick={handleContinue}>
-          {nextStop
-            ? `Continua: tappa ${nextStop.order}`
-            : "Percorso completato!"}
+          {isFromGame
+            ? nextStop
+              ? `Continua: tappa ${nextStop.order}`
+              : "Percorso completato!"
+            : "Inizia la partita!"}
         </Button>
       </div>
     </div>

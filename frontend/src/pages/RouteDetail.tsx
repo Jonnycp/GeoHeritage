@@ -185,7 +185,7 @@ export default function RouteDetail() {
             })}
           </div>
           <span className="text-sm font-bold text-text-darker">
-            {formattedRating} · {route.plays} giocate
+            {formattedRating} · {route.plays} giocatori hanno già partecipato
           </span>
         </div>
 
@@ -284,7 +284,11 @@ export default function RouteDetail() {
               variant="secondary"
               aria-label="Anteprima mappa stilizzata del percorso"
               className="!w-auto shrink-0 px-5 flex items-center justify-center"
-              onClick={() => navigate(`/percorso/${route.id}/mappa`)}
+              onClick={() =>
+                navigate(`/percorso/${route.id}/mappa`, {
+                  state: { from: "detail" },
+                })
+              }
             >
               <Icon
                 icon="gis:pirate-map"

@@ -524,7 +524,11 @@ export default function GameMode() {
 
           <button
             type="button"
-            onClick={() => navigate(`/percorso/${route.id}/mappa`)}
+            onClick={() =>
+              navigate(`/percorso/${route.id}/mappa`, {
+                state: { from: "game" },
+              })
+            }
             aria-label="Apri mappa stilizzata del tesoro"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-glass backdrop-blur-sm transition-transform active:scale-95"
           >
