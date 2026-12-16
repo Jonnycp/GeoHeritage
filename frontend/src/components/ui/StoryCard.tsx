@@ -35,10 +35,22 @@ export default function StoryCard({
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const unlockedRef = useRef(false);
   const onReachEndRef = useRef(onReachEnd);
   onReachEndRef.current = onReachEnd;
+
+  function checkIfAtBottom() {
+    const el = scrollRef.current;
+    if (!el || unlockedRef.current) return;
+
+    // Scatta quando mancano al massimo 16px alla fine del box scrollabile
+    const isAtBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 16;
+    if (isAtBottom) {
+      unlockedRef.current = true;
+      onReachEndRef.current?.();
+    }
+  }
 
   // Reset del timer se cambia tappa / traccia audio
   useEffect(() => {
@@ -67,25 +79,25 @@ export default function StoryCard({
     }
   }, [audioUrl, isPlaying, remainingSeconds, totalSeconds]);
 
-  // Sblocca quando la fine del contenuto entra nella vista della card
+  // Al cambio storia riporta lo scroll in cima e sblocca subito SOLO se non c'è nulla da scrollare
   useEffect(() => {
-    const root = scrollRef.current;
-    const sentinel = endRef.current;
-    if (!root || !sentinel) return;
+    unlockedRef.current = false;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          onReachEndRef.current?.();
-          observer.disconnect();
-        }
-      },
-      { root, threshold: 0.1 }
-    );
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        checkIfAtBottom();
+      });
+    });
 
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [description]);
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
+  }, [description, funFact, audioUrl, audioDurationSeconds]);
 
   // Ferma l'audio se l'utente lascia la schermata
   useEffect(() => {
@@ -122,9 +134,10 @@ export default function StoryCard({
         </span>
       </div>
 
-      {/* Card bianca compatta (scrolla internamente solo se il testo è lungo) */}
+      {/* Card bianca compatta con controllo scroll */}
       <article
         ref={scrollRef}
+        onScroll={checkIfAtBottom}
         className="overflow-y-auto rounded-[28px] bg-white p-5 pb-6 shadow-soft"
       >
         <h1 className="text-2xl font-extrabold leading-tight text-text">
@@ -220,9 +233,6 @@ export default function StoryCard({
             </button>
           </div>
         )}
-
-        {/* Sentinella invisibile a fine card */}
-        <div ref={endRef} className="h-2 w-full" />
       </article>
     </div>
   );
