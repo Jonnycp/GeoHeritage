@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import DetailMissionCard from "../components/ui/DetailMissionCard";
 import CameraControlsBar from "../components/ui/CameraControlsBar";
 import ExitConfirmModal from "../components/ui/ExitConfirmModal";
@@ -51,6 +51,10 @@ export default function FindDetailgame({
   onComplete,
 }: FindDetailgameProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const quizResult = (
+  location.state as { quizResult?: { earnedPoints: number; maxPoints?: number } } | null
+  )?.quizResult;
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -230,7 +234,11 @@ export default function FindDetailgame({
     if (onComplete) {
       onComplete(payload);
     } else {
-      navigate("/victory", { state: { bonusPoints: payload.earnedPoints } });
+      const totalBonus = (quizResult?.earnedPoints ?? 0) + payload.earnedPoints;
+      const maxBonus = (quizResult ? (quizResult.maxPoints ?? 50) : 0) + detail.points;
+      navigate("/victory", {
+      state: { bonusPoints: totalBonus, maxBonusPoints: maxBonus },
+      }); 
     }
   }
 
