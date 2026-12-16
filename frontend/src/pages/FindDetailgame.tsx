@@ -9,7 +9,6 @@ import {
   type ImageComparisonResult,
 } from "../utils/imageSimilarity";
 
-// Controlla che i percorsi combacino con i tuoi file in frontend/assets/
 import gabbianoMascot from "../../assets/mascot/gabbianoFelice.svg";
 import mockReferenceImg from "../../assets/Dani.jpg";
 
@@ -23,8 +22,8 @@ export interface FindDetailData {
   instruction: string;
   viewfinderHint: string;
   mascotMessage: string;
-  referenceImageUrl: string; // foto del dettaglio salvata dal DB/cache offline
-  similarityThreshold?: number; // soglia da 0 a 1 (default 0.72)
+  referenceImageUrl: string;
+  similarityThreshold?: number;
 }
 
 export interface FindDetailgameProps {
@@ -70,14 +69,10 @@ export default function FindDetailgame({
   const [mlError, setMlError] = useState<string | null>(null);
   const [showExitModal, setShowExitModal] = useState(false);
 
-  // Precarica silenziosamente il modello ML e la foto di riferimento all'apertura
   useEffect(() => {
-    preloadReferenceImage(detail.referenceImageUrl).catch(() => {
-      // L'eventuale errore verrà mostrato in chiaro al momento della verifica
-    });
+    preloadReferenceImage(detail.referenceImageUrl).catch(() => {});
   }, [detail.referenceImageUrl]);
 
-  // Avvia / riavvia la fotocamera quando cambia facingMode
   useEffect(() => {
     let cancelled = false;
 
@@ -235,8 +230,7 @@ export default function FindDetailgame({
     if (onComplete) {
       onComplete(payload);
     } else {
-      console.log("Tappa completata!", payload);
-      navigate("/");
+      navigate("/victory", { state: { bonusPoints: payload.earnedPoints } });
     }
   }
 
@@ -383,7 +377,6 @@ export default function FindDetailgame({
               }`}
             />
 
-            {/* Esito confronto MediaPipe */}
             {comparisonResult && (
               <div
                 className={`w-full max-w-[300px] rounded-2xl border-2 px-4 py-3 text-center shadow-soft ${
@@ -404,7 +397,6 @@ export default function FindDetailgame({
               </div>
             )}
 
-            {/* Eventuale errore tecnico */}
             {mlError && (
               <div className="w-full max-w-[300px] rounded-2xl border-2 border-[#e5484d] bg-[#feeceb] px-4 py-3 text-center text-xs font-bold text-[#b42318]">
                 {mlError}
