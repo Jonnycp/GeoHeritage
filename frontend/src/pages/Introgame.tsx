@@ -18,7 +18,7 @@ const MOCK_STOP_STORY = {
     "Nel 1087 sessanta marinai baresi portarono a Bari le ossa di San Nicola, prese a Myra. Per custodirle fu costruita questa basilica: la prima grande chiesa normanna del Sud Italia.",
   funFact:
     "Lo sapevi? Ogni anno a maggio la statua viene portata in processione sul mare.",
-  audioDuration: "0:45",
+  audioDurationSeconds: 45,
   mascotMessage: "Tienilo a mente: tra poco ti faccio una domanda!",
 };
 
@@ -50,12 +50,12 @@ export default function Introgame() {
       {/* 2. BADGE + CARD STORIA (sale leggermente sopra il bordo della foto) */}
       <main className="relative z-10 -mt-10 flex min-h-0 flex-1 flex-col px-4">
         <StoryCard
-          stepNumber={MOCK_STOP_STORY.stepNumber}
-          title={MOCK_STOP_STORY.title}
-          description={MOCK_STOP_STORY.description}
-          funFact={MOCK_STOP_STORY.funFact}
-          audioDuration={MOCK_STOP_STORY.audioDuration}
-          onReachEnd={() => setHasReadStory(true)}
+            stepNumber={MOCK_STOP_STORY.stepNumber}
+            title={MOCK_STOP_STORY.title}
+            description={MOCK_STOP_STORY.description}
+            funFact={MOCK_STOP_STORY.funFact}
+            audioDurationSeconds={MOCK_STOP_STORY.audioDurationSeconds}
+            onReachEnd={() => setHasReadStory(true)}
         />
       </main>
 
