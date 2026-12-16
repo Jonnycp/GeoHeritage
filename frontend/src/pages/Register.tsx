@@ -7,7 +7,7 @@ import clouds from "../../assets/clouds.svg";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 
-const Login = () => {
+const Register = () => {
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");
@@ -168,4 +168,4 @@ const Login = () => {
   );
 };
 
-export default Login;
+export default Register;
