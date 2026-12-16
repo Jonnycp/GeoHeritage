@@ -44,7 +44,7 @@ const MOCK_DETAIL: FindDetailData = {
   viewfinderHint: "Centra il cerchio azzurro",
   mascotMessage: "Occhio aperto!",
   referenceImageUrl: mockReferenceImg,
-  similarityThreshold: 0.55,
+  similarityThreshold: 0.50,
 };
 
 export default function FindDetailgame({
@@ -210,7 +210,7 @@ export default function FindDetailgame({
       const result = await compareImagesOffline(
         detail.referenceImageUrl,
         capturedImage,
-        detail.similarityThreshold ?? 0.55
+        detail.similarityThreshold ?? 0.50
       );
       setComparisonResult(result);
     } catch (err) {
@@ -399,7 +399,7 @@ export default function FindDetailgame({
                 </p>
                 <p className="mt-0.5 text-xs font-bold opacity-80">
                   Somiglianza rilevata: {comparisonResult.percentage}% (soglia{" "}
-                  {Math.round((detail.similarityThreshold ?? 0.55) * 100)}%)
+                  {Math.round((detail.similarityThreshold ?? 0.50) * 100)}%)
                 </p>
               </div>
             )}
