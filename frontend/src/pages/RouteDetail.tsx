@@ -30,16 +30,6 @@ function toggleStoredId(key: string, id: number): boolean {
   return !exists;
 }
 
-function markStoredId(key: string, id: number) {
-  const current = readStoredIds(key);
-  if (current.includes(id)) return;
-  try {
-    localStorage.setItem(key, JSON.stringify([...current, id]));
-  } catch {
-    // Ignore storage quota errors in restricted environments
-  }
-}
-
 export default function RouteDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -48,13 +38,9 @@ export default function RouteDetail() {
   const [isFavorite, setIsFavorite] = useState(() =>
     route ? readStoredIds(FAVORITES_STORAGE_KEY).includes(route.id) : false
   );
-  const [downloadState, setDownloadState] = useState<
-    "idle" | "downloading" | "ready"
-  >(() =>
-    route && readStoredIds(OFFLINE_STORAGE_KEY).includes(route.id)
-      ? "ready"
-      : "idle"
-  );
+  const isOfflineReady = route
+    ? readStoredIds(OFFLINE_STORAGE_KEY).includes(route.id)
+    : false;
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -85,21 +71,8 @@ export default function RouteDetail() {
   }
 
   function handleDownloadAndStart() {
-    if (!route || downloadState === "downloading") return;
-
-    if (downloadState === "ready") {
-      setStatusMessage("Percorso già disponibile offline! Avvio pronto.");
-      return;
-    }
-
-    setDownloadState("downloading");
-    setStatusMessage("Salvataggio mappe e tappe per l'uso offline...");
-
-    window.setTimeout(() => {
-      markStoredId(OFFLINE_STORAGE_KEY, route.id);
-      setDownloadState("ready");
-      setStatusMessage("Percorso scaricato! Pronto per giocare anche offline.");
-    }, 600);
+    if (!route) return;
+    navigate(`/percorso/${route.id}/download`);
   }
 
   if (!route) {
@@ -258,7 +231,7 @@ export default function RouteDetail() {
               Le {route.stops.length} tappe
             </h2>
             <span className="text-xs font-semibold text-text-darker">
-              Tocca un numero
+              Tocca un numero per scoprire di che tappa si tratta
             </span>
           </div>
 
@@ -305,13 +278,8 @@ export default function RouteDetail() {
               className="flex items-center justify-center gap-2 rounded-2xl bg-alert px-4 py-2.5 text-center text-xs font-bold text-text"
             >
               <Icon
-                icon={
-                  downloadState === "downloading"
-                    ? "lucide:loader-circle"
-                    : "lucide:check-circle-2"
-                }
-                className={`h-4 w-4 shrink-0 text-secondary-darker ${downloadState === "downloading" ? "animate-spin" : ""
-                  }`}
+                icon="lucide:check-circle-2"
+                className="h-4 w-4 shrink-0 text-secondary-darker"
               />
               <span>{statusMessage}</span>
             </div>
@@ -322,13 +290,8 @@ export default function RouteDetail() {
               variant="primary"
               className="flex-1"
               onClick={handleDownloadAndStart}
-              disabled={downloadState === "downloading"}
             >
-              {downloadState === "downloading"
-                ? "Scaricamento..."
-                : downloadState === "ready"
-                  ? "Pronto offline · Inizia"
-                  : "Scarica e inizia"}
+              {isOfflineReady ? "Pronto offline · Inizia" : "Scarica e inizia"}
             </Button>
 
             <Button
