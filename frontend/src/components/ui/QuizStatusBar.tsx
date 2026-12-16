@@ -1,7 +1,9 @@
 interface QuizStatusBarProps {
   secondsLeft: number;
-  lives: number;
-  maxLives?: number;
+  rating: number;
+  maxHearts?: number;
+  onChangeRating?: (rating: number) => void;
+  readonly?: boolean;
   className?: string;
 }
 
@@ -14,12 +16,21 @@ function formatTimer(totalSeconds: number) {
 
 export default function QuizStatusBar({
   secondsLeft,
-  lives,
-  maxLives = 3,
+  rating,
+  maxHearts = 3,
+  onChangeRating,
+  readonly = false,
   className = "",
 }: QuizStatusBarProps) {
   const isUrgent = secondsLeft > 0 && secondsLeft <= 5;
   const isExpired = secondsLeft === 0;
+
+  function handleSelectHeart(heartValue: number) {
+    if (readonly || !onChangeRating) return;
+    // Se riclicchi lo stesso cuore già selezionato, scende di 1 (così puoi anche azzerarlo)
+    const nextRating = rating === heartValue ? heartValue - 1 : heartValue;
+    onChangeRating(nextRating);
+  }
 
   return (
     <div className={`flex w-full items-center justify-between ${className}`}>
@@ -46,28 +57,46 @@ export default function QuizStatusBar({
         <span className="tabular-nums">{formatTimer(secondsLeft)}</span>
       </div>
 
-      {/* Pillola Vite / Rating */}
+      {/* Pillola Rating a cuoricini selezionabili */}
       <div
-        aria-label={`${lives} vite su ${maxLives}`}
-        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 shadow-soft"
+        role="group"
+        aria-label={`Valutazione ${rating} su ${maxHearts} cuori`}
+        className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 shadow-soft"
       >
-        {Array.from({ length: maxLives }).map((_, index) => {
-          const isActive = index < lives;
+        {Array.from({ length: maxHearts }).map((_, index) => {
+          const heartValue = index + 1;
+          const isSelected = heartValue <= rating;
+
           return (
-            <svg
-              key={index}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={`h-4 w-4 transition-all duration-300 ${
-                isActive ? "scale-100 text-[#e85d75]" : "scale-90 text-slate-300"
+            <button
+              key={heartValue}
+              type="button"
+              disabled={readonly}
+              onClick={() => handleSelectHeart(heartValue)}
+              aria-label={`Seleziona ${heartValue} ${heartValue === 1 ? "cuore" : "cuori"}`}
+              aria-pressed={isSelected}
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-transform ${
+                readonly
+                  ? "cursor-default"
+                  : "cursor-pointer active:scale-90"
               }`}
             >
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-            </svg>
+              <svg
+                viewBox="0 0 24 24"
+                fill={isSelected ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`h-4.5 w-4.5 transition-all duration-200 ${
+                  isSelected
+                    ? "scale-110 text-[#e85d75]"
+                    : "scale-100 text-slate-300"
+                }`}
+              >
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+              </svg>
+            </button>
           );
         })}
       </div>

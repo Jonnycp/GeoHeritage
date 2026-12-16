@@ -3,10 +3,12 @@ export interface QuizOption {
   label: string;
 }
 
+export type QuizAnswerStatus = "idle" | "correct" | "wrong" | "timeout";
+
 interface QuizOptionsListProps {
   options: QuizOption[];
   selectedId: string | null;
-  status: "idle" | "correct" | "wrong";
+  status: QuizAnswerStatus;
   correctId?: string;
   disabled?: boolean;
   onSelect: (id: string) => void;
@@ -29,7 +31,9 @@ export default function QuizOptionsList({
         const isSelected = selectedId === option.id;
 
         const isSelectedPending = status === "idle" && isSelected;
-        const isConfirmedWrong = status === "wrong" && isSelected;
+        const isConfirmedWrong =
+          (status === "wrong" && isSelected) ||
+          (status === "timeout" && isSelected && option.id !== correctId);
         const isConfirmedCorrect =
           status !== "idle" &&
           (option.id === correctId || (status === "correct" && isSelected));
@@ -50,6 +54,10 @@ export default function QuizOptionsList({
           cardStyle =
             "border-2 border-[#2b7fff] bg-[#edf4ff] text-text shadow-soft";
           badgeStyle = "bg-[#2b7fff] text-white";
+        } else if (status === "timeout") {
+          cardStyle =
+            "border-2 border-transparent bg-white/70 text-text/60 shadow-soft";
+          badgeStyle = "bg-slate-200 text-slate-500";
         }
 
         return (
@@ -74,7 +82,7 @@ export default function QuizOptionsList({
               {option.label}
             </span>
 
-            {/* Spunta verde: appare SOLO dopo Conferma */}
+            {/* Spunta verde: appare SOLO dopo Conferma o a tempo scaduto sulla corretta */}
             {isConfirmedCorrect && (
               <svg
                 viewBox="0 0 24 24"
@@ -89,7 +97,7 @@ export default function QuizOptionsList({
               </svg>
             )}
 
-            {/* Croce rossa: appare SOLO dopo Conferma se sbagliata */}
+            {/* Croce rossa: appare se hai confermato quella sbagliata o era selezionata a tempo scaduto */}
             {isConfirmedWrong && (
               <svg
                 viewBox="0 0 24 24"

@@ -4,13 +4,13 @@ import GameTopBar from "../components/ui/GameTopBar";
 import QuizStatusBar from "../components/ui/QuizStatusBar";
 import QuizQuestionCard from "../components/ui/QuizQuestionCard";
 import QuizOptionsList, {
+  type QuizAnswerStatus,
   type QuizOption,
 } from "../components/ui/QuizOptionList";
 import MascotTip from "../components/ui/MascotTip";
 import GameActionButton from "../components/ui/GameActionButton";
 import ExitConfirmModal from "../components/ui/ExitConfirmModal";
 
-// Metti qui il file esatto del tuo gabbiano in frontend/assets/mascot/
 import gabbianoMascot from "../../assets/mascot/gabbianoFelice.svg";
 
 export interface QuizQuestionData {
@@ -19,7 +19,8 @@ export interface QuizQuestionData {
   totalSteps: number; // dinamico dal DB: 1 storia + 1 o 2 giochi
   points: number;
   timeLimitSeconds: number;
-  maxLives: number;
+  initialRating?: number;
+  maxRating?: number;
   question: string;
   options: QuizOption[];
   correctOptionId: string;
@@ -28,8 +29,13 @@ export interface QuizQuestionData {
 
 export interface QuizgameProps {
   quiz?: QuizQuestionData;
-  timeLimitSeconds?: number; // opzionale per sovrascrivere il tempo direttamente via prop
-  onNextPoint?: (result: { isCorrect: boolean; earnedPoints: number }) => void;
+  timeLimitSeconds?: number;
+  onNextPoint?: (result: {
+    isCorrect: boolean;
+    timedOut: boolean;
+    earnedPoints: number;
+    rating: number;
+  }) => void;
 }
 
 const MOCK_QUIZ: QuizQuestionData = {
@@ -38,7 +44,8 @@ const MOCK_QUIZ: QuizQuestionData = {
   totalSteps: 3,
   points: 50,
   timeLimitSeconds: 18,
-  maxLives: 3,
+  initialRating: 0,
+  maxRating: 3,
   question: "Daniele Petti, l'illustre, come viene ben definito?",
   options: [
     { id: "opt-1", label: "Antennista col trasportino" },
@@ -59,20 +66,20 @@ export default function Quizgame({
   const effectiveTimeLimit = timeLimitSeconds ?? quiz.timeLimitSeconds;
 
   const [secondsLeft, setSecondsLeft] = useState(effectiveTimeLimit);
-  const [lives, setLives] = useState(quiz.maxLives);
+  const [rating, setRating] = useState(quiz.initialRating ?? 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [answerStatus, setAnswerStatus] = useState<"idle" | "correct" | "wrong">("idle");
+  const [answerStatus, setAnswerStatus] = useState<QuizAnswerStatus>("idle");
   const [showExitModal, setShowExitModal] = useState(false);
 
-  // Appena confermi (giusto o sbagliato) o scade il tempo, il round si chiude e non puoi più cambiare risposta
-  const isRoundFinished = answerStatus !== "idle" || secondsLeft === 0;
+  const isRoundFinished = answerStatus !== "idle";
 
   // Reset automatico se cambiano le props della domanda o del tempo
   useEffect(() => {
     setSecondsLeft(effectiveTimeLimit);
+    setRating(quiz.initialRating ?? 0);
     setSelectedId(null);
     setAnswerStatus("idle");
-  }, [quiz.id, effectiveTimeLimit]);
+  }, [quiz.id, quiz.initialRating, effectiveTimeLimit]);
 
   // Countdown (in pausa se apri l'alert di abbandono o il round è chiuso)
   useEffect(() => {
@@ -85,12 +92,10 @@ export default function Quizgame({
     return () => window.clearInterval(interval);
   }, [showExitModal, isRoundFinished]);
 
-  // Se scade il tempo senza aver confermato, chiude il round, toglie una vita e rivela la risposta corretta
+  // Se scade il tempo senza confermare: conta come risposta sbagliata
   useEffect(() => {
     if (secondsLeft === 0 && answerStatus === "idle") {
-      setSelectedId(null);
-      setAnswerStatus("wrong");
-      setLives((prev) => Math.max(0, prev - 1));
+      setAnswerStatus("timeout");
     }
   }, [secondsLeft, answerStatus]);
 
@@ -102,12 +107,18 @@ export default function Quizgame({
   function handleActionClick() {
     if (isRoundFinished) {
       const isCorrect = answerStatus === "correct";
+      const timedOut = answerStatus === "timeout";
       const earnedPoints = isCorrect ? quiz.points : 0;
 
       if (onNextPoint) {
-        onNextPoint({ isCorrect, earnedPoints });
+        onNextPoint({ isCorrect, timedOut, earnedPoints, rating });
       } else {
-        console.log("Vai al prossimo punto!", { isCorrect, earnedPoints });
+        console.log("Vai al prossimo punto!", {
+          isCorrect,
+          timedOut,
+          earnedPoints,
+          rating,
+        });
       }
       return;
     }
@@ -118,15 +129,14 @@ export default function Quizgame({
       setAnswerStatus("correct");
     } else {
       setAnswerStatus("wrong");
-      setLives((prev) => Math.max(0, prev - 1));
     }
   }
 
   const mascotMessage =
     answerStatus === "correct"
       ? `Grande! Hai guadagnato +${quiz.points} punti!`
-      : secondsLeft === 0
-        ? "Tempo scaduto! Passiamo al prossimo punto!"
+      : answerStatus === "timeout"
+        ? "Tempo scaduto! Risposta sbagliata, passiamo al prossimo punto!"
         : answerStatus === "wrong"
           ? "Peccato, risposta sbagliata! Passiamo al prossimo punto!"
           : quiz.mascotHint;
@@ -136,7 +146,7 @@ export default function Quizgame({
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#d5eff4]">
-      {/* 1. TOP BAR + RIGA TEMPO E CUORI */}
+      {/* 1. TOP BAR + RIGA TEMPO E CUORICINI SELEZIONABILI */}
       <header className="shrink-0 space-y-3 px-4 pt-9 pb-3">
         <GameTopBar
           currentStep={quiz.currentStep}
@@ -146,14 +156,36 @@ export default function Quizgame({
 
         <QuizStatusBar
           secondsLeft={secondsLeft}
-          lives={lives}
-          maxLives={quiz.maxLives}
+          rating={rating}
+          maxHearts={quiz.maxRating ?? 3}
+          onChangeRating={setRating}
         />
       </header>
 
-      {/* 2. CARD DOMANDA + OPZIONI SCROLLABILI */}
-      <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3">
+      {/* 2. CARD DOMANDA + BANNER TEMPO SCADUTO + OPZIONI */}
+      <main className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pb-3">
         <QuizQuestionCard points={quiz.points} question={quiz.question} />
+
+        {answerStatus === "timeout" && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 rounded-2xl border-2 border-[#e5484d] bg-[#feeceb] px-4 py-2.5 text-sm font-extrabold text-[#c81e1e] shadow-soft"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4 shrink-0"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+            <span>Tempo scaduto · Risposta sbagliata (+0 punti)</span>
+          </div>
+        )}
 
         <QuizOptionsList
           options={quiz.options}
