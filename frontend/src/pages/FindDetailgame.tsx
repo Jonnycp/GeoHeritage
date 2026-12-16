@@ -5,7 +5,7 @@ import CameraControlsBar from "../components/ui/CameraControlsBar";
 import ExitConfirmModal from "../components/ui/ExitConfirmModal";
 
 // Controlla che i percorsi combacino con i tuoi file in frontend/assets/
-import gabbianoMascot from "../../assets/mascot/gabbiano-felice.png";
+import gabbianoMascot from "../../assets/mascot/gabbianoOcchiali.svg";
 import mockReferenceImg from "../../assets/Dani.jpg";
 
 type TorchCapabilities = MediaTrackCapabilities & { torch?: boolean };
