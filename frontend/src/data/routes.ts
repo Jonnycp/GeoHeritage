@@ -13,12 +13,21 @@ export type StopBadgeColor =
   | "coral"
   | "navy";
 
+export type StopLandmarkType =
+  | "square"
+  | "arch"
+  | "basilica"
+  | "cathedral"
+  | "castle"
+  | "campus";
+
 export interface RouteStop {
   id: number;
   order: number;
   shortName: string;
   name: string;
   color: StopBadgeColor;
+  landmarkType: StopLandmarkType;
   lat: number;
   lng: number;
 }
@@ -53,6 +62,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Mercantile",
         name: "Piazza Mercantile",
         color: "secondary",
+        landmarkType: "square",
         lat: 41.1268,
         lng: 16.8726,
       },
@@ -62,6 +72,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Arco Basso",
         name: "Arco Basso (Via delle Orecchiette)",
         color: "primary",
+        landmarkType: "arch",
         lat: 41.1277,
         lng: 16.8686,
       },
@@ -71,6 +82,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "San Nicola",
         name: "Basilica di San Nicola",
         color: "yellow",
+        landmarkType: "basilica",
         lat: 41.1302,
         lng: 16.8703,
       },
@@ -80,6 +92,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Cattedrale",
         name: "Cattedrale di San Sabino",
         color: "coral",
+        landmarkType: "cathedral",
         lat: 41.1286,
         lng: 16.8687,
       },
@@ -89,6 +102,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Castello",
         name: "Castello Normanno-Svevo",
         color: "navy",
+        landmarkType: "castle",
         lat: 41.1282,
         lng: 16.8668,
       },
@@ -113,6 +127,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Ferrarese",
         name: "Piazza del Ferrarese",
         color: "secondary",
+        landmarkType: "square",
         lat: 41.1257,
         lng: 16.8728,
       },
@@ -122,6 +137,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Muraglia",
         name: "Strada della Muraglia",
         color: "primary",
+        landmarkType: "arch",
         lat: 41.1279,
         lng: 16.8732,
       },
@@ -131,6 +147,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Corte Catapano",
         name: "Corte del Catapano",
         color: "yellow",
+        landmarkType: "basilica",
         lat: 41.1297,
         lng: 16.8704,
       },
@@ -140,6 +157,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Santa Chiara",
         name: "Bastione Santa Scolastica",
         color: "coral",
+        landmarkType: "castle",
         lat: 41.1312,
         lng: 16.8712,
       },
@@ -164,6 +182,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Ateneo",
         name: "Palazzo Ateneo",
         color: "secondary",
+        landmarkType: "campus",
         lat: 41.1208,
         lng: 16.8686,
       },
@@ -173,6 +192,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Petruzzelli",
         name: "Teatro Petruzzelli",
         color: "primary",
+        landmarkType: "cathedral",
         lat: 41.1235,
         lng: 16.8729,
       },
@@ -197,6 +217,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Ingresso",
         name: "Ingresso Campus",
         color: "secondary",
+        landmarkType: "arch",
         lat: 41.1089,
         lng: 16.8794,
       },
@@ -206,6 +227,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Lab 1",
         name: "Laboratorio Informatica",
         color: "primary",
+        landmarkType: "campus",
         lat: 41.1093,
         lng: 16.8788,
       },
@@ -215,6 +237,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Aula Magna",
         name: "Aula Magna Attilio Alto",
         color: "yellow",
+        landmarkType: "campus",
         lat: 41.1096,
         lng: 16.8781,
       },
@@ -224,6 +247,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Biblioteca",
         name: "Biblioteca Centrale",
         color: "coral",
+        landmarkType: "campus",
         lat: 41.1085,
         lng: 16.8778,
       },
@@ -233,6 +257,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Cortile",
         name: "Cortile dei Dipartimenti",
         color: "navy",
+        landmarkType: "square",
         lat: 41.1082,
         lng: 16.8789,
       },
@@ -242,6 +267,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "DEI",
         name: "Dipartimento DEI",
         color: "secondary",
+        landmarkType: "campus",
         lat: 41.1079,
         lng: 16.8797,
       },
@@ -251,6 +277,7 @@ export const MOCK_ROUTES: RouteDetailData[] = [
         shortName: "Uscita",
         name: "Piazzetta Finale",
         color: "primary",
+        landmarkType: "square",
         lat: 41.1087,
         lng: 16.8802,
       },

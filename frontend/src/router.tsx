@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router";
 import HomePage from "./pages/homepage";
 import RouteDetail from "./pages/RouteDetail";
 import DownloadOffline from "./pages/DownloadOffline";
+import TreasureMap from "./pages/TreasureMap";
 
 
 export const router = createBrowserRouter([
@@ -10,6 +11,7 @@ export const router = createBrowserRouter([
   { path: "/home", Component: HomePage },
   { path: "/percorso/:id", Component: RouteDetail },
   { path: "/percorso/:id/download", Component: DownloadOffline },
+  { path: "/percorso/:id/mappa", Component: TreasureMap },
 ]);
 
 

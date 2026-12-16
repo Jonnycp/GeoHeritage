@@ -42,7 +42,6 @@ export default function RouteDetail() {
     ? readStoredIds(OFFLINE_STORAGE_KEY).includes(route.id)
     : false;
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const mapStops = useMemo<MapStop[]>(() => {
     if (!route) return [];
@@ -272,19 +271,6 @@ export default function RouteDetail() {
 
         {/* Azioni principali */}
         <div className="mt-auto flex flex-col gap-3.5 pt-7">
-          {statusMessage && (
-            <div
-              role="status"
-              className="flex items-center justify-center gap-2 rounded-2xl bg-alert px-4 py-2.5 text-center text-xs font-bold text-text"
-            >
-              <Icon
-                icon="lucide:check-circle-2"
-                className="h-4 w-4 shrink-0 text-secondary-darker"
-              />
-              <span>{statusMessage}</span>
-            </div>
-          )}
-
           <div className="flex items-center gap-3">
             <Button
               variant="primary"
@@ -298,11 +284,7 @@ export default function RouteDetail() {
               variant="secondary"
               aria-label="Anteprima mappa stilizzata del percorso"
               className="!w-auto shrink-0 px-5 flex items-center justify-center"
-              onClick={() =>
-                setStatusMessage(
-                  "Anteprima mappa stilizzata del percorso in arrivo!"
-                )
-              }
+              onClick={() => navigate(`/percorso/${route.id}/mappa`)}
             >
               <Icon
                 icon="gis:pirate-map"
