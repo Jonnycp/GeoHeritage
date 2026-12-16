@@ -27,11 +27,12 @@ export default function QuizOptionsList({
       {options.map((option, index) => {
         const letter = LETTERS[index] ?? String(index + 1);
         const isSelected = selectedId === option.id;
+
+        const isSelectedPending = status === "idle" && isSelected;
+        const isConfirmedWrong = status === "wrong" && isSelected;
         const isConfirmedCorrect =
           status !== "idle" &&
-          ((status === "correct" && isSelected) ||
-            (disabled && correctId === option.id));
-        const isConfirmedWrong = status === "wrong" && isSelected;
+          (option.id === correctId || (status === "correct" && isSelected));
 
         let cardStyle =
           "border-2 border-transparent bg-white text-text shadow-soft";
@@ -41,10 +42,14 @@ export default function QuizOptionsList({
           cardStyle =
             "border-2 border-[#e5484d] bg-[#feeceb] text-text shadow-soft";
           badgeStyle = "bg-[#e5484d] text-white";
-        } else if (isConfirmedCorrect || (status === "idle" && isSelected)) {
+        } else if (isConfirmedCorrect) {
           cardStyle =
             "border-2 border-[#2d7a4f] bg-[#e6f6ee] text-text shadow-soft";
           badgeStyle = "bg-[#2d7a4f] text-white";
+        } else if (isSelectedPending) {
+          cardStyle =
+            "border-2 border-[#2b7fff] bg-[#edf4ff] text-text shadow-soft";
+          badgeStyle = "bg-[#2b7fff] text-white";
         }
 
         return (
@@ -69,8 +74,8 @@ export default function QuizOptionsList({
               {option.label}
             </span>
 
-            {/* Check verde se selezionata / corretta */}
-            {(isConfirmedCorrect || (status === "idle" && isSelected)) && (
+            {/* Spunta verde: appare SOLO dopo Conferma */}
+            {isConfirmedCorrect && (
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -84,7 +89,7 @@ export default function QuizOptionsList({
               </svg>
             )}
 
-            {/* Croce rossa se sbagliata */}
+            {/* Croce rossa: appare SOLO dopo Conferma se sbagliata */}
             {isConfirmedWrong && (
               <svg
                 viewBox="0 0 24 24"

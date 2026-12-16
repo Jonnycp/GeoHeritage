@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import GameTopBar from "../components/ui/GameTopBar";
 import StoryCard from "../components/ui/StoryCard";
 import MascotTip from "../components/ui/MascotTip";
 import GameActionButton from "../components/ui/GameActionButton";
+import ExitConfirmModal from "../components/ui/ExitConfirmModal";
 
 import heroImg from "../../assets/Dani.jpg";
-import gabbianoFelice from "../../assets/mascot/gabbianoFelice.svg";
+// Tieni qui il percorso esatto del tuo gabbiano felice se ha un nome file diverso
+import gabbianoFelice from "../../assets/mascot/gabbianoOcchiali.svg";
 
 const MOCK_STOP_STORY = {
   stepNumber: 3,
-  totalSteps: 2,
+  totalSteps: 3,
   imageUrl: heroImg,
   title: "Il marinaio che arrivò dal mare",
   description:
@@ -21,9 +24,10 @@ const MOCK_STOP_STORY = {
 };
 
 export default function Introgame() {
+  const navigate = useNavigate();
   const [hasReadStory, setHasReadStory] = useState(false);
+  const [showExitModal, setShowExitModal] = useState(false);
 
-  // Azzera lo stato ogni volta che cambia la storia (sia dal DB che durante i test)
   useEffect(() => {
     setHasReadStory(false);
   }, [MOCK_STOP_STORY.description]);
@@ -45,7 +49,7 @@ export default function Introgame() {
           <GameTopBar
             currentStep={1}
             totalSteps={MOCK_STOP_STORY.totalSteps}
-            onClose={() => console.log("Esci dal gioco")}
+            onClose={() => setShowExitModal(true)}
           />
         </header>
       </div>
@@ -79,9 +83,19 @@ export default function Introgame() {
         <GameActionButton
           label="Ho capito, alla sfida!"
           unlocked={hasReadStory}
-          onClick={() => console.log("Vai alla sfida!")}
+          onClick={() => navigate("/quiz")}
         />
       </footer>
+
+      {/* 4. ALERT CONFERMA ABBANDONO */}
+      <ExitConfirmModal
+        open={showExitModal}
+        onCancel={() => setShowExitModal(false)}
+        onConfirm={() => {
+          setShowExitModal(false);
+          navigate("/");
+        }}
+      />
     </div>
   );
 }

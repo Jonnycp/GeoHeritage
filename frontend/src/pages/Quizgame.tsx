@@ -3,18 +3,20 @@ import { useNavigate } from "react-router";
 import GameTopBar from "../components/ui/GameTopBar";
 import QuizStatusBar from "../components/ui/QuizStatusBar";
 import QuizQuestionCard from "../components/ui/QuizQuestionCard";
-import QuizOptionsList, { type QuizOption } from "../components/ui/QuizOptionList";
+import QuizOptionsList, {
+  type QuizOption,
+} from "../components/ui/QuizOptionList";
 import MascotTip from "../components/ui/MascotTip";
 import GameActionButton from "../components/ui/GameActionButton";
 import ExitConfirmModal from "../components/ui/ExitConfirmModal";
 
-// Metti qui il file esatto del gabbiano (es. quello con gli occhiali da sole se ce l'hai)
+// Metti qui il file esatto del tuo gabbiano in frontend/assets/mascot/
 import gabbianoMascot from "../../assets/mascot/gabbianoFelice.svg";
 
 export interface QuizQuestionData {
   id: string | number;
   currentStep: number;
-  totalSteps: number; // dinamico dal DB: es. 1 storia + 1 o 2 giochi
+  totalSteps: number; // dinamico dal DB: 1 storia + 1 o 2 giochi
   points: number;
   timeLimitSeconds: number;
   maxLives: number;
@@ -22,6 +24,12 @@ export interface QuizQuestionData {
   options: QuizOption[];
   correctOptionId: string;
   mascotHint: string;
+}
+
+export interface QuizgameProps {
+  quiz?: QuizQuestionData;
+  timeLimitSeconds?: number; // opzionale per sovrascrivere il tempo direttamente via prop
+  onNextPoint?: (result: { isCorrect: boolean; earnedPoints: number }) => void;
 }
 
 const MOCK_QUIZ: QuizQuestionData = {
@@ -42,19 +50,31 @@ const MOCK_QUIZ: QuizQuestionData = {
   mascotHint: "Ricordi la storia? Fidati dell'istinto!",
 };
 
-export default function Quizgame() {
+export default function Quizgame({
+  quiz = MOCK_QUIZ,
+  timeLimitSeconds,
+  onNextPoint,
+}: QuizgameProps) {
   const navigate = useNavigate();
+  const effectiveTimeLimit = timeLimitSeconds ?? quiz.timeLimitSeconds;
 
-  const [secondsLeft, setSecondsLeft] = useState(MOCK_QUIZ.timeLimitSeconds);
-  const [lives, setLives] = useState(MOCK_QUIZ.maxLives);
+  const [secondsLeft, setSecondsLeft] = useState(effectiveTimeLimit);
+  const [lives, setLives] = useState(quiz.maxLives);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerStatus, setAnswerStatus] = useState<"idle" | "correct" | "wrong">("idle");
   const [showExitModal, setShowExitModal] = useState(false);
 
-  const isRoundFinished =
-    answerStatus === "correct" || secondsLeft === 0 || lives === 0;
+  // Appena confermi (giusto o sbagliato) o scade il tempo, il round si chiude e non puoi più cambiare risposta
+  const isRoundFinished = answerStatus !== "idle" || secondsLeft === 0;
 
-  // Countdown del quiz (si mette in pausa se apri l'alert di abbandono o finisce il round)
+  // Reset automatico se cambiano le props della domanda o del tempo
+  useEffect(() => {
+    setSecondsLeft(effectiveTimeLimit);
+    setSelectedId(null);
+    setAnswerStatus("idle");
+  }, [quiz.id, effectiveTimeLimit]);
+
+  // Countdown (in pausa se apri l'alert di abbandono o il round è chiuso)
   useEffect(() => {
     if (showExitModal || isRoundFinished) return;
 
@@ -65,23 +85,36 @@ export default function Quizgame() {
     return () => window.clearInterval(interval);
   }, [showExitModal, isRoundFinished]);
 
+  // Se scade il tempo senza aver confermato, chiude il round, toglie una vita e rivela la risposta corretta
+  useEffect(() => {
+    if (secondsLeft === 0 && answerStatus === "idle") {
+      setSelectedId(null);
+      setAnswerStatus("wrong");
+      setLives((prev) => Math.max(0, prev - 1));
+    }
+  }, [secondsLeft, answerStatus]);
+
   function handleSelectOption(id: string) {
     if (isRoundFinished) return;
     setSelectedId(id);
-    if (answerStatus === "wrong") {
-      setAnswerStatus("idle");
-    }
   }
 
   function handleActionClick() {
     if (isRoundFinished) {
-      console.log("Vai alla prossima schermata di gioco!");
+      const isCorrect = answerStatus === "correct";
+      const earnedPoints = isCorrect ? quiz.points : 0;
+
+      if (onNextPoint) {
+        onNextPoint({ isCorrect, earnedPoints });
+      } else {
+        console.log("Vai al prossimo punto!", { isCorrect, earnedPoints });
+      }
       return;
     }
 
     if (!selectedId) return;
 
-    if (selectedId === MOCK_QUIZ.correctOptionId) {
+    if (selectedId === quiz.correctOptionId) {
       setAnswerStatus("correct");
     } else {
       setAnswerStatus("wrong");
@@ -91,16 +124,14 @@ export default function Quizgame() {
 
   const mascotMessage =
     answerStatus === "correct"
-      ? `Grande! Hai guadagnato +${MOCK_QUIZ.points} punti!`
+      ? `Grande! Hai guadagnato +${quiz.points} punti!`
       : secondsLeft === 0
-        ? "Tempo scaduto! La prossima volta vola più veloce!"
-        : lives === 0
-          ? "Vite finite! Ma non mollare, passiamo oltre!"
-          : answerStatus === "wrong"
-            ? "Ops, risposta sbagliata! Riprova finché hai vite!"
-            : MOCK_QUIZ.mascotHint;
+        ? "Tempo scaduto! Passiamo al prossimo punto!"
+        : answerStatus === "wrong"
+          ? "Peccato, risposta sbagliata! Passiamo al prossimo punto!"
+          : quiz.mascotHint;
 
-  const buttonLabel = isRoundFinished ? "Continua" : "Conferma";
+  const buttonLabel = isRoundFinished ? "Vai al prossimo punto" : "Conferma";
   const isButtonUnlocked = isRoundFinished || selectedId !== null;
 
   return (
@@ -108,36 +139,33 @@ export default function Quizgame() {
       {/* 1. TOP BAR + RIGA TEMPO E CUORI */}
       <header className="shrink-0 space-y-3 px-4 pt-9 pb-3">
         <GameTopBar
-          currentStep={MOCK_QUIZ.currentStep}
-          totalSteps={MOCK_QUIZ.totalSteps}
+          currentStep={quiz.currentStep}
+          totalSteps={quiz.totalSteps}
           onClose={() => setShowExitModal(true)}
         />
 
         <QuizStatusBar
           secondsLeft={secondsLeft}
           lives={lives}
-          maxLives={MOCK_QUIZ.maxLives}
+          maxLives={quiz.maxLives}
         />
       </header>
 
       {/* 2. CARD DOMANDA + OPZIONI SCROLLABILI */}
       <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3">
-        <QuizQuestionCard
-          points={MOCK_QUIZ.points}
-          question={MOCK_QUIZ.question}
-        />
+        <QuizQuestionCard points={quiz.points} question={quiz.question} />
 
         <QuizOptionsList
-          options={MOCK_QUIZ.options}
+          options={quiz.options}
           selectedId={selectedId}
           status={answerStatus}
-          correctId={MOCK_QUIZ.correctOptionId}
+          correctId={quiz.correctOptionId}
           disabled={isRoundFinished}
           onSelect={handleSelectOption}
         />
       </main>
 
-      {/* 3. GABBIANO + PULSANTE CONFERMA */}
+      {/* 3. GABBIANO + PULSANTE */}
       <footer className="relative z-20 shrink-0 px-4 pt-2 pb-6">
         <MascotTip
           visible={true}
