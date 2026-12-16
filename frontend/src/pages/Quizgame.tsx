@@ -105,32 +105,30 @@ export default function Quizgame({
   }
 
   function handleActionClick() {
-    if (isRoundFinished) {
-      const isCorrect = answerStatus === "correct";
-      const timedOut = answerStatus === "timeout";
-      const earnedPoints = isCorrect ? quiz.points : 0;
+  if (isRoundFinished) {
+    const result = {
+      isCorrect: answerStatus === "correct",
+      timedOut: answerStatus === "timeout",
+      earnedPoints: answerStatus === "correct" ? quiz.points : 0,
+      rating,
+    };
 
-      if (onNextPoint) {
-        onNextPoint({ isCorrect, timedOut, earnedPoints, rating });
-      } else {
-        console.log("Vai al prossimo punto!", {
-          isCorrect,
-          timedOut,
-          earnedPoints,
-          rating,
-        });
-      }
-      return;
-    }
-
-    if (!selectedId) return;
-
-    if (selectedId === quiz.correctOptionId) {
-      setAnswerStatus("correct");
+    if (onNextPoint) {
+      onNextPoint(result);
     } else {
-      setAnswerStatus("wrong");
+      navigate("/detail", { state: { quizResult: result } });
     }
+    return;
   }
+
+  if (!selectedId) return;
+
+  if (selectedId === quiz.correctOptionId) {
+    setAnswerStatus("correct");
+  } else {
+    setAnswerStatus("wrong");
+  }
+}
 
   const mascotMessage =
     answerStatus === "correct"
