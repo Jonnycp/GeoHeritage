@@ -7,8 +7,15 @@ export interface StoryCardProps {
   description: string;
   funFact?: string;
   audioUrl?: string;
-  audioDuration?: string; // es. "0:45"
+  audioDurationSeconds?: number; // es. 45 dal DB
   onReachEnd?: () => void;
+}
+
+function formatTime(totalSeconds: number) {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
 export default function StoryCard({
@@ -18,16 +25,47 @@ export default function StoryCard({
   description,
   funFact,
   audioUrl,
-  audioDuration,
+  audioDurationSeconds,
   onReachEnd,
 }: StoryCardProps) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [totalSeconds, setTotalSeconds] = useState(audioDurationSeconds ?? 0);
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    audioDurationSeconds ?? 0
+  );
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const onReachEndRef = useRef(onReachEnd);
   onReachEndRef.current = onReachEnd;
+
+  // Reset del timer se cambia tappa / traccia audio
+  useEffect(() => {
+    const initial = audioDurationSeconds ?? 0;
+    setTotalSeconds(initial);
+    setRemainingSeconds(initial);
+    setIsPlaying(false);
+  }, [audioDurationSeconds, audioUrl]);
+
+  // Countdown simulato quando non c'è ancora un vero file mp3 (modalità mock)
+  useEffect(() => {
+    if (!isPlaying || audioUrl) return;
+
+    const timer = window.setInterval(() => {
+      setRemainingSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isPlaying, audioUrl]);
+
+  // Quando il countdown simulato arriva a 0, ferma e riporta alla durata iniziale
+  useEffect(() => {
+    if (!audioUrl && isPlaying && remainingSeconds === 0) {
+      setIsPlaying(false);
+      setRemainingSeconds(totalSeconds);
+    }
+  }, [audioUrl, isPlaying, remainingSeconds, totalSeconds]);
 
   // Sblocca quando la fine del contenuto entra nella vista della card
   useEffect(() => {
@@ -49,7 +87,7 @@ export default function StoryCard({
     return () => observer.disconnect();
   }, [description]);
 
-  // Ferma l'audio se l'utente cambia schermata
+  // Ferma l'audio se l'utente lascia la schermata
   useEffect(() => {
     const audio = audioRef.current;
     return () => {
@@ -60,7 +98,6 @@ export default function StoryCard({
   function toggleAudio() {
     const audio = audioRef.current;
     if (!audio || !audioUrl) {
-      // Fallback temporaneo finché non hai i file mp3 dal DB
       setIsPlaying((prev) => !prev);
       return;
     }
@@ -73,6 +110,8 @@ export default function StoryCard({
       setIsPlaying(true);
     }
   }
+
+  const hasAudio = Boolean(audioUrl) || totalSeconds > 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -116,14 +155,32 @@ export default function StoryCard({
           </div>
         )}
 
-        {/* Pillola audio offline (mostrata se c'è audioUrl o durata dal DB) */}
-        {(audioUrl || audioDuration) && (
+        {/* Pillola audio offline con countdown */}
+        {hasAudio && (
           <div className="mt-4">
             {audioUrl && (
               <audio
                 ref={audioRef}
                 src={audioUrl}
-                onEnded={() => setIsPlaying(false)}
+                onLoadedMetadata={(e) => {
+                  const duration = Math.ceil(e.currentTarget.duration);
+                  if (Number.isFinite(duration) && duration > 0) {
+                    setTotalSeconds(duration);
+                    setRemainingSeconds(duration);
+                  }
+                }}
+                onTimeUpdate={(e) => {
+                  const { duration, currentTime } = e.currentTarget;
+                  if (Number.isFinite(duration)) {
+                    setRemainingSeconds(
+                      Math.max(0, Math.ceil(duration - currentTime))
+                    );
+                  }
+                }}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  setRemainingSeconds(totalSeconds);
+                }}
               />
             )}
 
@@ -156,15 +213,15 @@ export default function StoryCard({
                   <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                 </svg>
               )}
-              <span>
-                {isPlaying ? "In riproduzione" : "Ascolta la storia"}
-                {audioDuration ? ` · ${audioDuration}` : ""}
+              <span className="tabular-nums">
+                {isPlaying ? "In riproduzione" : "Ascolta la storia"} ·{" "}
+                {formatTime(remainingSeconds)}
               </span>
             </button>
           </div>
         )}
 
-        {/* Sentinella invisibile a fine card per sbloccare gabbiano e bottone */}
+        {/* Sentinella invisibile a fine card */}
         <div ref={endRef} className="h-2 w-full" />
       </article>
     </div>
