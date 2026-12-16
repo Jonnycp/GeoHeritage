@@ -11,9 +11,10 @@ const Input = ({
   color = "primary",
   maxLength,
   minLength,
-  error
+  error,
+  showError = false
 }: {
-  label: string;
+  label?: string;
   id: string;
   type: string;
   value: string;
@@ -24,12 +25,15 @@ const Input = ({
   maxLength?: number;
   minLength?: number;
   error?: string;
+  showError?: boolean;
 }) => {
   return (
     <div className="flex flex-col gap-2 mb-4">
-      <label htmlFor={id} className="text-base font-bold text-text pl-1">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={id} className="text-base font-bold text-text pl-1">
+          {label}
+        </label>
+      )}
 
       <div className={`relative flex items-center rounded-full bg-white p-2 shadow-glass ${error ? "ring-2 ring-red-500": 'focus-within:ring-2 focus-within:ring-secondary/50'} transition-shadow`}>
         <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${color === "primary" ? "bg-primary" : "bg-secondary"}`}>
@@ -49,7 +53,7 @@ const Input = ({
           className="w-full bg-transparent px-3.5 text-base font-bold text-text placeholder:text-text-darker/60 focus:outline-none"
         />
       </div>
-      {/* {error && (
+      {error && showError && (
           <p
             id={`${id}-error`}
             role="alert"
@@ -58,7 +62,7 @@ const Input = ({
             <Icon icon="lucide:alert-circle" className="shrink-0 text-sm" />
             <span>{error}</span>
           </p>
-        )} */}
+        )}
     </div>
   );
 };
