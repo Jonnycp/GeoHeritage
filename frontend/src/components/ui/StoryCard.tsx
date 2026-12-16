@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 
 export interface StoryCardProps {
   stepNumber: number;
-  categoryLabel?: string; // default: "LA STORIA"
+  categoryLabel?: string;
   title: string;
   description: string;
   funFact?: string;
   audioUrl?: string;
-  audioDurationSeconds?: number; // es. 45 dal DB
+  audioDurationSeconds?: number;
   onReachEnd?: () => void;
 }
 
@@ -48,7 +48,7 @@ export default function StoryCard({
     setIsPlaying(false);
   }, [audioDurationSeconds, audioUrl]);
 
-  // Countdown simulato quando non c'è ancora un vero file mp3 (modalità mock)
+  // Countdown simulato quando non c'è ancora un vero file audio dal DB
   useEffect(() => {
     if (!isPlaying || audioUrl) return;
 
@@ -114,18 +114,18 @@ export default function StoryCard({
   const hasAudio = Boolean(audioUrl) || totalSeconds > 0;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {/* Badge arancione sopra la card (es. TAPPA 3 · LA STORIA) */}
-      <div className="mb-2.5 flex">
+    <div className="flex max-h-full min-h-0 flex-col">
+      {/* Badge arancione sopra la card */}
+      <div className="mb-2.5 flex shrink-0">
         <span className="inline-flex items-center rounded-full border-2 border-white bg-primary px-3.5 py-1 text-xs font-extrabold tracking-wide text-white uppercase shadow-soft">
           TAPPA {stepNumber} · {categoryLabel}
         </span>
       </div>
 
-      {/* Card bianca scrollabile internamente */}
+      {/* Card bianca compatta (scrolla internamente solo se il testo è lungo) */}
       <article
         ref={scrollRef}
-        className="flex-1 overflow-y-auto rounded-[28px] bg-white p-5 shadow-soft"
+        className="overflow-y-auto rounded-[28px] bg-white p-5 pb-6 shadow-soft"
       >
         <h1 className="text-2xl font-extrabold leading-tight text-text">
           {title}
