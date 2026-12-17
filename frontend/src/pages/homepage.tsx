@@ -1,88 +1,87 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import SearchBar from "../components/ui/Searchbar";
-import ProfileBadge from "../components/ui/ProfileBadge";
-import profileImg from "../../assets/jo.png"; 
-import Pills from "../components/ui/Pill";
-import Tabar, { type TabId } from "../components/ui/Tabar";
-import NearbyRoutes from "../components/ui/NearbyRoutes";
-import ExploreMap, { type MapStop } from "../components/ui/Exploremap";
+import ProfileBadge from "../components/layout/ProfileBadge";
+import profileImg from "../../assets/jo.png";
+import Pills from "../components/ui/Pills";
+import NearbyRoutes from "../components/route/NearbyRoutes";
+import ExploreMap, { type MapStop } from "../components/map/Exploremap";
 import { MOCK_ROUTES } from "../data/routes";
+import { useNavigate } from "react-router";
 
 const MOCK_STOPS: MapStop[] = [
-  { id: 1, name: "Basilica di San Nicola", lat: 41.1302, lng: 16.8703, color: "secondary" },
-  { id: 2, name: "Piazza Mercantile", lat: 41.1268, lng: 16.8726, color: "primary" },
-  { id: 3, name: "Castello Svevo", lat: 41.1282, lng: 16.8668, color: "yellow" },
+  {
+    id: 1,
+    name: "Basilica di San Nicola",
+    lat: 41.1302,
+    lng: 16.8703,
+    color: "secondary",
+  },
+  {
+    id: 2,
+    name: "Piazza Mercantile",
+    lat: 41.1268,
+    lng: 16.8726,
+    color: "primary",
+  },
+  {
+    id: 3,
+    name: "Castello Svevo",
+    lat: 41.1282,
+    lng: 16.8668,
+    color: "yellow",
+  },
 ];
+const routes = MOCK_ROUTES.map(({ distanceMeters, ...route }) => ({ route, distanceMeters }));
+
+
+const FILTERS = ["Tutti", "Preferiti", "Del tuo InfoPoint"];
 
 export default function HomePage() {
-  const navigate = useNavigate();
-  const FILTERS = ["Tutti", "Nuovi", "Preferiti", "Amici"];
   const [query, setQuery] = useState("");
-
   const [activeFilter, setActiveFilter] = useState("Tutti");
+  const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<TabId>("esplora");
-
-  function jo()  {
-    setActiveTab("profilo")
-    alert("Stai hackerando ancora?")
-  }
-  
-
- return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden">
-      {/* TOP: Sfondo azzurro + Search + Pillole (sopra alla mappa) */}
-      <div className="relative z-20 shrink-0 bg-gradient-to-b from-[#bfe3ee] to-[#d5eff4] pb-3">
-        <header className="flex items-center gap-3 px-4 pt-9 pb-3">
+  return (
+    <main className="flex h-dvh w-full flex-col">
+      <div className="relative z-20 shrink-0 bg-bg pb-3">
+        <header className="flex items-center gap-3 px-4 pt-9">
           <SearchBar value={query} onChange={setQuery} />
           <ProfileBadge
-              imageUrl={profileImg}
-              onClick={jo}
+            imageUrl={profileImg}
+            onClick={() => alert("Stai hackerando ancora?")}
+            lvl={2}
           />
         </header>
+        <svg
+          viewBox="0 0 390 14"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute -bottom-3 left-0 h-3.5 w-full text-[#bfe3ee]"
+        >
+          <path d="M0,0 Q95,14 195,7 T390,4 L390,0 Z" fill="currentColor" />
+        </svg>
+      </div>
 
+      <div className="relative pt-3 flex-1 w-full">
         <Pills
           options={FILTERS}
           selected={activeFilter}
           onSelect={setActiveFilter}
         />
-
-        {/* Ondina bianca morbida di stacco tra le pillole e la mappa */}
-        <svg
-          viewBox="0 0 390 14"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute -bottom-3 left-0 h-3.5 w-full text-white/90"
-        >
-          <path
-            d="M0,0 Q95,14 195,7 T390,4 L390,0 Z"
-            fill="currentColor"
-          />
-        </svg>
-      </div>
-
-      {/* RESTO DELLO SCHERMO: Mappa da sotto le pillole fino in fondo */}
-      <div className="relative flex-1 w-full overflow-hidden">
-        <div className="absolute inset-0 z-0 isolate">
+        <div className="absolute inset-0 isolate">
           <ExploreMap
             stops={MOCK_STOPS}
             onSelectStop={(stop) => console.log("Tappa cliccata:", stop.name)}
           />
         </div>
-
-        {/* Card "Percorsi vicini a te" appoggiata in basso sopra la mappa */}
+      
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-24">
-          <div className="pointer-events-none">
-            <NearbyRoutes
-              routes={MOCK_ROUTES}
-              onSeeAll={() => console.log("Vedi tutti")}
-              onOpenRoute={(id) => navigate(`/percorso/${id}`)}
-            />
-          </div>
+          <NearbyRoutes
+            routes={routes}
+            onSwipe={() => {}}
+            onClick={(id) => navigate(`/percorso/${id}`)}
+          />
         </div>
       </div>
-
-      <Tabar activeTab={activeTab} onSelectTab={setActiveTab} />
-    </div>
+    </main>
   );
 }
