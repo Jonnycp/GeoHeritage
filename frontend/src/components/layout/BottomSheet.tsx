@@ -73,7 +73,7 @@ export default function BottomSheet({
         <div className="mx-auto mb-2 h-1.5 w-12 rounded-full bg-secondary/40" />
         <div className="flex min-h-9 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Icon icon="akar-icons:chevron-down" className="text-xl" rotate={isOpen ? 90 : 0}/>
+            <Icon icon="akar-icons:chevron-down" className="text-xl" rotate={isOpen ? 0 : 90}/>
             <h2 className="truncate text-xl text-text">{title}</h2>
           </div>
           {action && (
