@@ -50,7 +50,10 @@ export default function NearbyRoutes({
               <RouteCard
                 imageUrl={route.imageUrl}
                 title={route.title}
-                plays={route.plays}
+                plays={{
+                  playerIds: ["player1", "player2", "player3"],
+                  total: route.plays,
+                }}
                 durationMinutes={route.durationMinutes}
                 stopsCount={route.stops.length}
                 distanceMeters={distanceMeters}
