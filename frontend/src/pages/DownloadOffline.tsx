@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
 import Button from "../components/ui/Button";
-import Mascot from "../components/ui/Mascot";
+import Mascot from "../components/brand/Mascot";
 import { getRouteById } from "../data/routes";
+import BackButton from "../components/ui/BackButton";
+import ProgressBar from "../components/ui/ProgressBar";
+import NoRoute from "../components/route/NoRoute";
 
 const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";
 const TOTAL_SIZE_MB = 38;
@@ -86,59 +89,19 @@ export default function DownloadOffline() {
     return () => window.clearInterval(timer);
   }, [route]);
 
-  function handleBack() {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else if (route) {
-      navigate(`/percorso/${route.id}`);
-    } else {
-      navigate("/home");
-    }
-  }
-
   if (!route) {
-    return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-gradient-to-b from-[#bfe3ee] to-[#ddf5ef] px-6 text-center">
-        <h1 className="font-title text-2xl font-bold text-text">
-          Percorso non trovato
-        </h1>
-        <p className="mt-2 text-sm font-semibold text-text-darker">
-          Impossibile scaricare il percorso selezionato.
-        </p>
-        <div className="mt-6 w-full max-w-xs">
-          <Button variant="primary" onClick={() => navigate("/home")}>
-            Torna alla mappa
-          </Button>
-        </div>
-      </div>
-    );
+    return <NoRoute />;
   }
 
   const isComplete = progress >= 100;
   const downloadedMb = Math.round((progress / 100) * TOTAL_SIZE_MB);
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-gradient-to-b from-[#bfe3ee] to-[#ddf5ef] px-5 pt-9 pb-8">
-      {/* Nuvole decorative morbide sullo sfondo */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-24 -left-10 h-14 w-48 rounded-full bg-white/35"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-14 -right-8 h-16 w-44 rounded-full bg-white/35"
-      />
+    <div className="relative flex min-h-dvh w-full flex-col bg-bg px-5 pt-7 pb-8">
+      {/* //TODO: nuvole */}
 
-      {/* Pulsante Indietro */}
-      <header className="relative z-10 flex items-center">
-        <button
-          type="button"
-          onClick={handleBack}
-          aria-label="Torna al dettaglio percorso"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-soft backdrop-blur-sm transition-transform active:scale-95"
-        >
-          <Icon icon="lucide:chevron-left" className="h-6 w-6" />
-        </button>
+      <header className="fixed z-10 flex items-center">
+        <BackButton />
       </header>
 
       {/* Mascotte e fumetto */}
@@ -157,10 +120,10 @@ export default function DownloadOffline() {
       {/* Scheda avanzamento download */}
       <section
         aria-label="Avanzamento download offline"
-        className="relative z-10 mt-2 rounded-[28px] bg-white p-5 shadow-glass"
+        className="relative z-10 mt-2 rounded-2xl bg-white p-5 shadow-glass"
       >
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-title text-[21px] font-bold text-text">
+          <h1 className="font-title text-xl font-bold text-text">
             {isComplete ? "Percorso pronto!" : "Preparo il percorso"}
           </h1>
           <span className="font-title text-2xl font-bold text-primary">
@@ -169,18 +132,7 @@ export default function DownloadOffline() {
         </div>
 
         {/* Barra di avanzamento */}
-        <div
-          role="progressbar"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="mt-3 h-3.5 w-full overflow-hidden rounded-full bg-[#E3F3F0]"
-        >
-          <div
-            className="h-full rounded-full bg-secondary shadow-[inset_0_-2px_0_var(--color-secondary-darker)] transition-all duration-100 ease-out"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
+        <ProgressBar progress={progress} />
 
         {/* Checklist risorse offline */}
         <ul className="mt-5 flex flex-col gap-3.5">
@@ -200,7 +152,7 @@ export default function DownloadOffline() {
                 <div className="flex items-center gap-3">
                   {state === "done" && (
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#248A4D] text-white">
-                      <Icon icon="lucide:check" className="h-4 w-4 stroke-[3]" />
+                      <Icon icon="lucide:check" className="h-4 w-4 stroke-3" />
                     </span>
                   )}
 
@@ -214,7 +166,7 @@ export default function DownloadOffline() {
                   )}
 
                   {state === "pending" && (
-                    <span className="h-7 w-7 shrink-0 rounded-full bg-[#D8ECE8]" />
+                    <span className="h-7 w-7 shrink-0 rounded-full bg-secondary/20" />
                   )}
 
                   <span
@@ -255,22 +207,13 @@ export default function DownloadOffline() {
 
       {/* Pulsante finale "Inizia a giocare" */}
       <div className="relative z-10 mt-auto flex flex-col gap-3 pt-6">
-        {isComplete ? (
           <Button
             variant="primary"
             onClick={() => navigate(`/percorso/${route.id}/gioca`)}
+            disabled={!isComplete}
           >
             Inizia a giocare
           </Button>
-        ) : (
-          <button
-            type="button"
-            disabled
-            className="w-full cursor-not-allowed rounded-full bg-[#F4C29A] py-3.5 font-title text-lg font-semibold text-white"
-          >
-            Inizia a giocare
-          </button>
-        )}
       </div>
     </div>
   );
