@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
 import Button from "../components/ui/Button";
-import Mascot from "../components/ui/Mascot";
+import Mascot from "../components/brand/Mascot";
 import { getRouteById } from "../data/routes";
 
 const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";
