@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import CircleIconButton from "../components/ui/CircleIconButton";
 import ProfileStatCard from "../components/ui/ProfileStatCard";
@@ -35,6 +35,7 @@ export interface UserProfileData {
 export interface ProfilePageProps {
   profile?: UserProfileData;
   onUpdateName?: (newName: string) => void;
+  onUpdateAvatar?: (avatarDataUrl: string, file: File) => void;
   onOpenAllBadges?: () => void;
   onSelectBadge?: (badge: UserBadgeItem) => void;
 }
@@ -85,14 +86,23 @@ const MOCK_PROFILE: UserProfileData = {
 export default function Profile({
   profile = MOCK_PROFILE,
   onUpdateName,
+  onUpdateAvatar,
   onOpenAllBadges,
   onSelectBadge,
 }: ProfilePageProps) {
   const navigate = useNavigate();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState(profile.name);
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState(profile.name);
+
+  const [avatarSrc, setAvatarSrc] = useState(
+    profile.avatarUrl ?? gabbianoFelice
+  );
+  const [isCustomAvatar, setIsCustomAvatar] = useState(
+    Boolean(profile.avatarUrl && profile.avatarUrl !== gabbianoFelice)
+  );
 
   const xpPercent =
     profile.nextLevelXp > 0
@@ -106,6 +116,22 @@ export default function Profile({
     setDisplayName(cleaned);
     onUpdateName?.(cleaned);
     setIsEditingName(false);
+  }
+
+  function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAvatarSrc(reader.result);
+        setIsCustomAvatar(true);
+        onUpdateAvatar?.(reader.result, file);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
   }
 
   return (
@@ -214,23 +240,53 @@ export default function Profile({
             </CircleIconButton>
           </div>
 
-          {/* Avatar circolare + pallino giallo livello */}
+          {/* Avatar circolare + pulsante fotocamera per caricare la foto profilo */}
           <div className="relative z-10 -mt-5 flex flex-col items-center">
             <div className="relative">
-              <div className="flex h-26 w-26 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#d5eff4] shadow-soft">
-                <img
-                  src={profile.avatarUrl ?? gabbianoFelice}
-                  alt={displayName}
-                  className="h-22 w-22 translate-y-1 object-contain"
-                />
-              </div>
-
-              <span
-                aria-label={`Livello ${profile.level}`}
-                className="absolute right-0 bottom-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#f9c835] text-sm font-extrabold text-text shadow-sm"
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label="Cambia foto profilo"
+                className="flex h-26 w-26 cursor-pointer items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#d5eff4] shadow-soft transition-transform active:scale-95"
               >
-                {profile.level}
-              </span>
+                <img
+                  src={avatarSrc}
+                  alt={displayName}
+                  className={
+                    isCustomAvatar
+                      ? "h-full w-full object-cover"
+                      : "h-22 w-22 translate-y-1 object-contain"
+                  }
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label="Aggiungi foto profilo"
+                className="absolute right-0 bottom-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-sm transition-transform active:scale-90"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                >
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              </button>
+
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
             </div>
 
             <h1 className="mt-2.5 text-[26px] font-extrabold leading-tight text-text">
