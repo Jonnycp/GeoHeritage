@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { PointerEvent, KeyboardEvent } from "react";
+import { useNavigate } from "react-router";
 import MascotTip from "../components/ui/MascotTip";
 import GameActionButton from "../components/ui/GameActionButton";
 
@@ -33,6 +34,7 @@ const CORRECT_ORDER: Record<string, number> = {
 const MAX_ATTEMPTS = 3;
 
 export default function FinalChallengeGame() {
+  const navigate = useNavigate();
   const [stops, setStops] = useState(INITIAL_STOPS);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [attemptsUsed, setAttemptsUsed] = useState(0);
@@ -306,9 +308,15 @@ export default function FinalChallengeGame() {
           }
         />
         <GameActionButton
-          label={isChestOpen ? "Forziere aperto!" : "Apri il forziere"}
-          unlocked={!isChestOpen}
-          onClick={handleOpenChest}
+          label={isChestOpen ? "Vai al riepilogo" : "Apri il forziere"}
+          unlocked={true}
+          onClick={() => {
+            if (isChestOpen) {
+              navigate("/riepilogo");
+            } else {
+              handleOpenChest();
+            }
+          }}
         />
       </footer>
     </div>

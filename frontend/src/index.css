@@ -42,3 +42,30 @@
     overscroll-behavior: none;
   }
 }
+
+@keyframes summary-confetti-fall {
+  0% {
+    transform: translateY(-12vh) rotate(0deg);
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(105vh) rotate(680deg);
+    opacity: 0;
+  }
+}
+
+.summary-confetti-piece {
+  animation-name: summary-confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary-confetti-piece {
+    display: none;
+  }
+}
