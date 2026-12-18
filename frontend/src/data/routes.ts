@@ -4,7 +4,6 @@ import daniImg from "../../assets/dani.png";
 import barbaImg from "../../assets/barba.png";
 import fedeImg from "../../assets/fede.png";
 import joImg from "../../assets/jo.png";
-import type { RouteItem } from "../components/ui/NearbyRoutes";
 
 export type StopBadgeColor =
   | "secondary"
@@ -32,8 +31,15 @@ export interface RouteStop {
   lng: number;
 }
 
-export interface RouteDetailData extends RouteItem {
+export interface RouteDetailData {
   id: number;
+  imageUrl: string;
+  title: string;
+  plays: number;
+  durationMinutes: number;
+  stopsCount: number;
+  distanceMeters: number;
+  badge?: string;
   area: string;
   provider: string;
   rating: number;
