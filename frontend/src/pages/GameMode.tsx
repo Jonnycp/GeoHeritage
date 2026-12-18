@@ -10,7 +10,7 @@ import { Icon } from "@iconify/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import gabbianoOcchiali from "../../assets/mascot/gabbianoOcchiali.svg";
 import Button from "../components/ui/Button";
-import ArrivalScreen from "../components/ui/ArrivalScreen";
+import ArrivalScreen from "./ArrivalScreen";
 import { getRouteById } from "../data/routes";
 
 interface RouteProgress {

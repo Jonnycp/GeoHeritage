@@ -1,6 +1,6 @@
 import { Icon } from "@iconify/react";
 import gabbianoFelice from "../../../assets/mascot/gabbianoFelice.svg";
-import type { RouteStop } from "../../data/routes";
+import type { RouteStop } from "../data/routes";
 
 interface ArrivalScreenProps {
   stop: RouteStop;
