@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import GameTopBar from "../components/ui/GameTopBar";
 import QuizStatusBar from "../components/ui/QuizStatusBar";
 import QuizQuestionCard from "../components/ui/QuizQuestionCard";
@@ -63,6 +63,10 @@ export default function Quizgame({
   onNextPoint,
 }: QuizgameProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isFinalStage = (
+    location.state as { isFinalStage?: boolean } | null
+  )?.isFinalStage;
   const effectiveTimeLimit = timeLimitSeconds ?? quiz.timeLimitSeconds;
 
   const [secondsLeft, setSecondsLeft] = useState(effectiveTimeLimit);
@@ -116,7 +120,7 @@ export default function Quizgame({
     if (onNextPoint) {
       onNextPoint(result);
     } else {
-      navigate("/detail", { state: { quizResult: result } });
+      navigate("/detail", { state: { quizResult: result, isFinalStage } });
     }
     return;
   }

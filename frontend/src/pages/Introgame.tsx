@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import GameTopBar from "../components/ui/GameTopBar";
 import StoryCard from "../components/ui/StoryCard";
 import MascotTip from "../components/ui/MascotTip";
@@ -25,6 +25,10 @@ const MOCK_STOP_STORY = {
 
 export default function Introgame() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isFinalStage = (
+    location.state as { isFinalStage?: boolean } | null
+  )?.isFinalStage;
   const [hasReadStory, setHasReadStory] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
 
@@ -83,7 +87,7 @@ export default function Introgame() {
         <GameActionButton
           label="Ho capito, alla sfida!"
           unlocked={hasReadStory}
-          onClick={() => navigate("/quiz")}
+          onClick={() => navigate("/quiz", { state: { isFinalStage } })}
         />
       </footer>
 

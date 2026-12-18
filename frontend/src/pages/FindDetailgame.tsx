@@ -52,9 +52,11 @@ export default function FindDetailgame({
 }: FindDetailgameProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const quizResult = (
-  location.state as { quizResult?: { earnedPoints: number; maxPoints?: number } } | null
-  )?.quizResult;
+  const routeState = location.state as {
+    isFinalStage?: boolean;
+    quizResult?: { earnedPoints: number; maxPoints?: number };
+  } | null;
+  const quizResult = routeState?.quizResult;
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -237,8 +239,12 @@ export default function FindDetailgame({
       const totalBonus = (quizResult?.earnedPoints ?? 0) + payload.earnedPoints;
       const maxBonus = (quizResult ? (quizResult.maxPoints ?? 50) : 0) + detail.points;
       navigate("/victory", {
-      state: { bonusPoints: totalBonus, maxBonusPoints: maxBonus },
-      }); 
+        state: {
+          bonusPoints: totalBonus,
+          maxBonusPoints: maxBonus,
+          isFinalStage: routeState?.isFinalStage,
+        },
+      });
     }
   }
 

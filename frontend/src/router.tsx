@@ -4,6 +4,7 @@ import Intro from "./pages/Introgame";
 import Quizgame from "./pages/Quizgame";
 import FindDetailgame from "./pages/FindDetailgame";
 import Victorygame from "./pages/VictoryGame";
+import FinalChallengeGame from "./pages/FinalChallengeGame";
 
 export const router = createBrowserRouter([
   { path: "/", Component: AccessoQR },
@@ -11,4 +12,5 @@ export const router = createBrowserRouter([
   { path: "/quiz", Component: Quizgame },
   { path: "/detail", Component: FindDetailgame },
   { path: "/victory", Component: Victorygame },
+  { path: "/finale", Component: FinalChallengeGame },
 ]);

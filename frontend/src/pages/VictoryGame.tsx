@@ -38,6 +38,7 @@ export interface VictorygameProps {
 interface VictoryRouteState {
   bonusPoints?: number;
   maxBonusPoints?: number;
+  isFinalStage?: boolean;
 }
 
 /**
@@ -104,6 +105,11 @@ export default function Victorygame({
   }, []);
 
   function handleNextStage() {
+    if (routeState?.isFinalStage) {
+      navigate("/finale");
+      return;
+    }
+
     if (onNextStage) {
       onNextStage();
     } else {
