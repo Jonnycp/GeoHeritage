@@ -2,9 +2,11 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
 import Button from "../components/ui/Button";
-import ExploreMap, { type MapStop } from "../components/ui/Exploremap";
+import ExploreMap, { type MapStop } from "../components/map/Exploremap";
 import { getRouteById, type RouteStop } from "../data/routes";
+import RouteDetailPill from "../components/route/RouteDetailPill";
 
+//TODO: correggere
 const FAVORITES_STORAGE_KEY = "geoheritage:favorite-routes";
 const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";
 
@@ -76,15 +78,15 @@ export default function RouteDetail() {
 
   if (!route) {
     return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-white px-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary/15 text-secondary-darker">
+      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-bg px-6 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-secondary-darker">
           <Icon icon="lucide:map-pin-off" className="h-8 w-8" />
         </div>
         <h1 className="mt-4 font-title text-2xl font-bold text-text">
           Percorso non trovato
         </h1>
         <p className="mt-2 text-sm font-semibold text-text-darker">
-          Il percorso selezionato non è disponibile.
+          Il percorso selezionato non è più disponibile.
         </p>
         <div className="mt-6 w-full max-w-xs">
           <Button variant="primary" onClick={() => navigate("/home")}>
@@ -101,22 +103,22 @@ export default function RouteDetail() {
   return (
     <div className="flex min-h-dvh w-full flex-col bg-white">
       {/* Copertina superiore (stessa immagine della card percorso) */}
-      <div className="relative h-[38dvh] min-h-[250px] max-h-[340px] w-full shrink-0 overflow-hidden bg-[#bfe3ee]">
+      <div className="relative h-[30dvh] min-h-62.5 max-h-85 w-full shrink-0 bg-bg">
         <img
           src={route.imageUrl}
           alt={route.title}
           className="h-full w-full object-cover"
         />
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/15 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-black/15 to-transparent" />
 
         {/* Pulsanti circolari Indietro e Preferiti */}
-        <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-9">
+        <header className="fixed inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-9">
           <button
             type="button"
             onClick={handleBack}
             aria-label="Torna indietro"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-soft backdrop-blur-sm transition-transform active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-soft backdrop-blur-sm transition-transform active:scale-95 pointer-events-auto"
           >
             <Icon icon="lucide:chevron-left" className="h-6 w-6" />
           </button>
@@ -128,7 +130,7 @@ export default function RouteDetail() {
               isFavorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"
             }
             aria-pressed={isFavorite}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-soft backdrop-blur-sm transition-transform active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-soft backdrop-blur-sm transition-transform active:scale-95 pointer-events-auto"
           >
             <Icon
               icon="lucide:heart"
@@ -142,13 +144,13 @@ export default function RouteDetail() {
       </div>
 
       {/* Scheda bianca arrotondata sovrapposta alla copertina */}
-      <main className="relative z-10 -mt-7 flex flex-1 flex-col rounded-t-[32px] bg-white px-6 pt-6 pb-8 shadow-[0_-4px_20px_rgb(22_56_74/0.08)]">
+      <main className="relative z-10 -mt-7 flex flex-1 flex-col rounded-t-4xl bg-white px-6 pt-6 pb-8 shadow-soft">
         {/* Titolo e sottotitolo */}
         <h1 className="font-title text-[26px] font-bold leading-tight text-text">
           {route.title}
         </h1>
-        <p className="mt-1 text-sm font-semibold text-text-darker">
-          Percorso offerto da {route.provider}
+        <p className="mt-1 mb-2 text-sm font-semibold text-text-darker">
+          Offerto da {route.provider}
         </p>
 
         {/* Valutazione e giocate */}
@@ -176,7 +178,7 @@ export default function RouteDetail() {
                     >
                       <Icon
                         icon="lucide:star"
-                        className="h-4 w-4 min-w-4 text-primary [&_*]:fill-current"
+                        className="h-4 w-4 min-w-4 text-primary **:fill-current"
                       />
                     </span>
                   )}
@@ -185,43 +187,18 @@ export default function RouteDetail() {
             })}
           </div>
           <span className="text-sm font-bold text-text-darker">
-            {formattedRating} · {route.plays} giocatori hanno già partecipato
+            {formattedRating} - {route.plays} giocatori hanno già partecipato
           </span>
         </div>
 
         {/* Schede Durata e Distanza */}
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="flex items-center gap-3 rounded-2xl bg-[#E7F6F3] px-3.5 py-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-white">
-              <Icon icon="lucide:clock" className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="block text-xs font-semibold text-text-darker">
-                Durata
-              </span>
-              <span className="block truncate text-[15px] font-extrabold text-text">
-                {route.durationMinutes} minuti
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl bg-[#E7F6F3] px-3.5 py-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-white">
-              <Icon icon="lucide:route" className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="block text-xs font-semibold text-text-darker">
-                Distanza
-              </span>
-              <span className="block truncate text-[15px] font-extrabold text-text">
-                {formattedDistance}
-              </span>
-            </div>
-          </div>
+          <RouteDetailPill label="Durata" value={`${route.durationMinutes} min`} icon="lucide:clock" />
+          <RouteDetailPill label="Distanza" value={formattedDistance} icon="lucide:route" />
         </div>
 
         {/* Sezione tappe sulla mini-mappa */}
-        <section className="mt-5" aria-labelledby="route-stops-heading">
+        <section className="mt-5 mb-16" aria-labelledby="route-stops-heading">
           <div className="flex items-center justify-between">
             <h2
               id="route-stops-heading"
@@ -234,7 +211,7 @@ export default function RouteDetail() {
             </span>
           </div>
 
-          <div className="relative mt-3 h-48 w-full overflow-hidden rounded-3xl border-2 border-[#CDE9E3] shadow-soft">
+          <div className="relative mt-3 h-48 w-full overflow-hidden rounded-3xl border-2 border-secondary/20 shadow-soft">
             <ExploreMap
               key={route.id}
               stops={mapStops}
@@ -270,20 +247,19 @@ export default function RouteDetail() {
         </section>
 
         {/* Azioni principali */}
-        <div className="mt-auto flex flex-col gap-3.5 pt-7">
-          <div className="flex items-center gap-3">
-            <Button
+        <footer className="mt-auto w-full flex gap-3.5 pt-7 px-4 z-30 fixed inset-x-0 bottom-5">
+          <Button
               variant="primary"
-              className="flex-1"
+              className=""
               onClick={handleDownloadAndStart}
             >
-              {isOfflineReady ? "Pronto offline · Inizia" : "Scarica e inizia"}
+              {isOfflineReady ? "Pronto per iniziare" : "Scarica e inizia"}
             </Button>
 
             <Button
               variant="secondary"
-              aria-label="Anteprima mappa stilizzata del percorso"
-              className="!w-auto shrink-0 px-5 flex items-center justify-center"
+              aria-label="Anteprima mappa del percorso"
+              className="flex flex-1 px-4 justify-center items-center"
               onClick={() =>
                 navigate(`/percorso/${route.id}/mappa`, {
                   state: { from: "detail" },
@@ -292,11 +268,10 @@ export default function RouteDetail() {
             >
               <Icon
                 icon="gis:pirate-map"
-                className="h-7 w-7 text-text"
+                className="h-7 w-7 text-secondary-darker"
               />
             </Button>
-          </div>
-        </div>
+        </footer>
       </main>
     </div>
   );
