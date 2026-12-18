@@ -2,7 +2,7 @@ import { createBrowserRouter } from "react-router";
 import AppLayout from "./components/layout/AppLayout";
 
 //import AccessoQR from "./pages/AccessoQR";
-import HomePage from "./pages/HomePage";
+import HomePage from "./pages/homepage";
 import RouteDetail from "./pages/RouteDetail";
 import DownloadOffline from "./pages/DownloadOffline";
 import TreasureMap from "./pages/TreasureMap";
