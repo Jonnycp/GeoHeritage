@@ -5,6 +5,8 @@ import Button from "../components/ui/Button";
 import ExploreMap, { type MapStop } from "../components/map/Exploremap";
 import { getRouteById, type RouteStop } from "../data/routes";
 import RouteDetailPill from "../components/route/RouteDetailPill";
+import BackButton from "../components/ui/BackButton";
+import NoRoute from "../components/route/NoRoute";
 
 //TODO: correggere
 const FAVORITES_STORAGE_KEY = "geoheritage:favorite-routes";
@@ -23,7 +25,9 @@ function readStoredIds(key: string): number[] {
 function toggleStoredId(key: string, id: number): boolean {
   const current = readStoredIds(key);
   const exists = current.includes(id);
-  const next = exists ? current.filter((item) => item !== id) : [...current, id];
+  const next = exists
+    ? current.filter((item) => item !== id)
+    : [...current, id];
   try {
     localStorage.setItem(key, JSON.stringify(next));
   } catch {
@@ -38,7 +42,7 @@ export default function RouteDetail() {
   const route = getRouteById(id);
 
   const [isFavorite, setIsFavorite] = useState(() =>
-    route ? readStoredIds(FAVORITES_STORAGE_KEY).includes(route.id) : false
+    route ? readStoredIds(FAVORITES_STORAGE_KEY).includes(route.id) : false,
   );
   const isOfflineReady = route
     ? readStoredIds(OFFLINE_STORAGE_KEY).includes(route.id)
@@ -57,14 +61,6 @@ export default function RouteDetail() {
     }));
   }, [route]);
 
-  function handleBack() {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate("/home");
-    }
-  }
-
   function handleToggleFavorite() {
     if (!route) return;
     const next = toggleStoredId(FAVORITES_STORAGE_KEY, route.id);
@@ -77,24 +73,7 @@ export default function RouteDetail() {
   }
 
   if (!route) {
-    return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-bg px-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-secondary-darker">
-          <Icon icon="lucide:map-pin-off" className="h-8 w-8" />
-        </div>
-        <h1 className="mt-4 font-title text-2xl font-bold text-text">
-          Percorso non trovato
-        </h1>
-        <p className="mt-2 text-sm font-semibold text-text-darker">
-          Il percorso selezionato non è più disponibile.
-        </p>
-        <div className="mt-6 w-full max-w-xs">
-          <Button variant="primary" onClick={() => navigate("/home")}>
-            Torna alla mappa
-          </Button>
-        </div>
-      </div>
-    );
+    return <NoRoute />;
   }
 
   const formattedRating = route.rating.toFixed(1).replace(".", ",");
@@ -114,15 +93,7 @@ export default function RouteDetail() {
 
         {/* Pulsanti circolari Indietro e Preferiti */}
         <header className="fixed inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-9">
-          <button
-            type="button"
-            onClick={handleBack}
-            aria-label="Torna indietro"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-soft backdrop-blur-sm transition-transform active:scale-95 pointer-events-auto"
-          >
-            <Icon icon="lucide:chevron-left" className="h-6 w-6" />
-          </button>
-
+          <BackButton />
           <button
             type="button"
             onClick={handleToggleFavorite}
@@ -134,10 +105,11 @@ export default function RouteDetail() {
           >
             <Icon
               icon="lucide:heart"
-              className={`h-5 w-5 transition-colors ${isFavorite
-                ? "text-[#ff5a5f] [&_path]:fill-current"
-                : "text-text"
-                }`}
+              className={`h-5 w-5 transition-colors ${
+                isFavorite
+                  ? "text-[#ff5a5f] [&_path]:fill-current"
+                  : "text-text"
+              }`}
             />
           </button>
         </header>
@@ -160,10 +132,8 @@ export default function RouteDetail() {
             aria-label={`Valutazione ${formattedRating} su 5`}
           >
             {Array.from({ length: 5 }, (_, index) => {
-              const fillPercent = Math.max(
-                0,
-                Math.min(1, route.rating - index)
-              ) * 100;
+              const fillPercent =
+                Math.max(0, Math.min(1, route.rating - index)) * 100;
 
               return (
                 <span key={index} className="relative h-4 w-4 shrink-0">
@@ -193,8 +163,16 @@ export default function RouteDetail() {
 
         {/* Schede Durata e Distanza */}
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <RouteDetailPill label="Durata" value={`${route.durationMinutes} min`} icon="lucide:clock" />
-          <RouteDetailPill label="Distanza" value={formattedDistance} icon="lucide:route" />
+          <RouteDetailPill
+            label="Durata"
+            value={`${route.durationMinutes} min`}
+            icon="lucide:clock"
+          />
+          <RouteDetailPill
+            label="Distanza"
+            value={formattedDistance}
+            icon="lucide:route"
+          />
         </div>
 
         {/* Sezione tappe sulla mini-mappa */}
@@ -223,7 +201,7 @@ export default function RouteDetail() {
                 const matched =
                   route.stops.find((stop) => stop.id === clicked.id) ?? null;
                 setSelectedStop((prev) =>
-                  prev?.id === matched?.id ? null : matched
+                  prev?.id === matched?.id ? null : matched,
                 );
               }}
             />
@@ -249,28 +227,28 @@ export default function RouteDetail() {
         {/* Azioni principali */}
         <footer className="mt-auto w-full flex gap-3.5 pt-7 px-4 z-30 fixed inset-x-0 bottom-5">
           <Button
-              variant="primary"
-              className=""
-              onClick={handleDownloadAndStart}
-            >
-              {isOfflineReady ? "Pronto per iniziare" : "Scarica e inizia"}
-            </Button>
+            variant="primary"
+            className=""
+            onClick={handleDownloadAndStart}
+          >
+            {isOfflineReady ? "Pronto per iniziare" : "Scarica e inizia"}
+          </Button>
 
-            <Button
-              variant="secondary"
-              aria-label="Anteprima mappa del percorso"
-              className="flex flex-1 px-4 justify-center items-center"
-              onClick={() =>
-                navigate(`/percorso/${route.id}/mappa`, {
-                  state: { from: "detail" },
-                })
-              }
-            >
-              <Icon
-                icon="gis:pirate-map"
-                className="h-7 w-7 text-secondary-darker"
-              />
-            </Button>
+          <Button
+            variant="secondary"
+            aria-label="Anteprima mappa del percorso"
+            className="flex flex-1 px-4 justify-center items-center"
+            onClick={() =>
+              navigate(`/percorso/${route.id}/mappa`, {
+                state: { from: "detail" },
+              })
+            }
+          >
+            <Icon
+              icon="gis:pirate-map"
+              className="h-7 w-7 text-secondary-darker"
+            />
+          </Button>
         </footer>
       </main>
     </div>
