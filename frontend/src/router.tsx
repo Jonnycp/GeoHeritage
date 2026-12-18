@@ -1,9 +1,10 @@
 import { createBrowserRouter } from "react-router";
 import AccessoQR from "./pages/AccessoQR";
 import Register from "./pages/Register";
-
+import Profile from "./pages/Profile";
 
 export const router = createBrowserRouter([
   { path: "/", Component: AccessoQR },
   { path: "/sign-up", Component: Register},
+  { path: "/profile", Component: Profile },
 ]);
