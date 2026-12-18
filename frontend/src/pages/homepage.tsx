@@ -8,29 +8,10 @@ import ExploreMap, { type MapStop } from "../components/map/Exploremap";
 import { MOCK_ROUTES } from "../data/routes";
 import { useNavigate } from "react-router";
 
-const MOCK_STOPS: MapStop[] = [
-  {
-    id: 1,
-    name: "Basilica di San Nicola",
-    lat: 41.1302,
-    lng: 16.8703,
-    color: "secondary",
-  },
-  {
-    id: 2,
-    name: "Piazza Mercantile",
-    lat: 41.1268,
-    lng: 16.8726,
-    color: "primary",
-  },
-  {
-    id: 3,
-    name: "Castello Svevo",
-    lat: 41.1282,
-    lng: 16.8668,
-    color: "yellow",
-  },
-];
+const MOCK_STOPS: MapStop[] = MOCK_ROUTES.flatMap((route) =>
+  route.stops.map((stop) => ({ id: `${route.id}-${stop.id}`, name: stop.name, lat: stop.lat, lng: stop.lng, color: stop.color }))
+);
+
 const routes = MOCK_ROUTES.map(({ distanceMeters, ...route }) => ({ route, distanceMeters }));
 
 
