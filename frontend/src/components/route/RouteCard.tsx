@@ -42,7 +42,7 @@ export default function RouteCard({
 
         {/* Pillola giocate */}
         <div className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 py-0.5 pl-1 pr-2.5 shadow-soft">
-          <div className="flex -space-x-1.5">
+          <div className="select-none flex -space-x-1.5">
             {
               plays.playerIds.slice(0, 3).map((playerId, index) => (
                 <img
