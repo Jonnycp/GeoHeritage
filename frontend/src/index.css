@@ -93,3 +93,7 @@
     animation: none;
   }
 }
+
+.maplibregl-ctrl-geolocate {
+  display: none !important;
+}
