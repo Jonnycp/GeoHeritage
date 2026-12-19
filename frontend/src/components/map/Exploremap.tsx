@@ -1,13 +1,13 @@
 import { memo, useMemo, useRef } from "react";
-import MapboxMap, {
+import MapGL, {
   Marker,
   Source,
   Layer,
   GeolocateControl,
   type MapRef,
-} from "react-map-gl/mapbox";
+} from "react-map-gl/maplibre";
 import { Icon } from "@iconify/react";
-import "mapbox-gl/dist/mapbox-gl.css";
+import { MAP_STYLE_URL } from "./mapStyle";
 
 export interface MapStop {
   id: string | number;
@@ -21,10 +21,12 @@ export interface MapStop {
 interface ExploreMapProps {
   stops: MapStop[];
   onSelectStop?: (stop: MapStop) => void;
+  onMapClick?: (coords: { lat: number; lng: number }) => void;
   showGeolocate?: boolean;
   showLabels?: boolean;
   fitBounds?: boolean;
   selectedStopId?: string | number | null;
+  routeColor?: string;
 }
 
 const PIN_COLORS: Record<MapStop["color"], string> = {
@@ -38,10 +40,12 @@ const PIN_COLORS: Record<MapStop["color"], string> = {
 function ExploreMap({
   stops,
   onSelectStop,
+  onMapClick,
   showGeolocate = true,
   showLabels = true,
   fitBounds = false,
   selectedStopId = null,
+  routeColor = "#22b8a5",
 }: ExploreMapProps) {
   const mapRef = useRef<MapRef>(null);
 
@@ -86,9 +90,8 @@ function ExploreMap({
   }
 
   return (
-    <MapboxMap
+    <MapGL
       ref={mapRef}
-      mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
       initialViewState={{
         longitude: initialCenter.longitude,
         latitude: initialCenter.latitude,
@@ -96,15 +99,18 @@ function ExploreMap({
         pitch: fitBounds ? 0 : 35,
       }}
       onLoad={handleMapLoad}
+      onClick={(e) => {
+        if (onMapClick) {
+          onMapClick({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+        }
+      }}
       style={{ width: "100%", height: "100%" }}
-      mapStyle="mapbox://styles/mapbox/streets-v12"
-      attributionControl={false}
+      mapStyle={MAP_STYLE_URL}
     >
       {showGeolocate && (
         <GeolocateControl
           position="top-right"
           trackUserLocation
-          showUserHeading
         />
       )}
 
@@ -113,7 +119,7 @@ function ExploreMap({
           id="route-layer"
           type="line"
           paint={{
-            "line-color": "#22b8a5",
+            "line-color": routeColor,
             "line-width": 5,
             "line-dasharray": [0.2, 2],
           }}
@@ -164,7 +170,7 @@ function ExploreMap({
           </Marker>
         );
       })}
-    </MapboxMap>
+    </MapGL>
   );
 }
 

@@ -2,15 +2,17 @@ interface FilterPillsProps {
   options: string[];
   selected: string;
   onSelect: (option: string) => void;
+  className?: string;
 }
 
 export default function Pills({
   options,
   selected,
   onSelect,
+  className = "px-4 pb-2",
 }: FilterPillsProps) {
   return (
-    <div className="relative z-10 flex items-center gap-2.5 overflow-x-auto px-4 pb-2">
+    <div className={`relative z-10 flex items-center gap-2.5 overflow-x-auto ${className}`}>
       {options.map((option) => {
         const isActive = selected === option;
         return (
