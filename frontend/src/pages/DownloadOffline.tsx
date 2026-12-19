@@ -7,6 +7,7 @@ import { getRouteById } from "../data/routes";
 import BackButton from "../components/ui/BackButton";
 import ProgressBar from "../components/ui/ProgressBar";
 import NoRoute from "../components/route/NoRoute";
+import clouds from "../../assets/clouds.svg";
 
 const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";
 const TOTAL_SIZE_MB = 38;
@@ -98,7 +99,12 @@ export default function DownloadOffline() {
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col bg-bg px-5 pt-7 pb-8">
-      {/* //TODO: nuvole */}
+      <img
+            src={clouds}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -z-10 w-full max-w-md object-contain"
+          />
 
       <header className="fixed z-10 flex items-center">
         <BackButton />
@@ -108,7 +114,7 @@ export default function DownloadOffline() {
       <section className="relative z-10 mt-2 flex justify-center">
         <Mascot
           variant="felice"
-          className="w-42 shrink-0"
+          imgClassName="w-42 shrink-0"
           bubbleClassName="-ml-2 max-w-[195px]"
         >
           {isComplete
