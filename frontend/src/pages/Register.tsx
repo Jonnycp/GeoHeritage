@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
 import Logo from "../components/brand/Logo";
-import Mascot from "../components/ui/Mascot";
+import Mascot from "../components/brand/Mascot";
 import clouds from "../../assets/clouds.svg";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
@@ -100,7 +100,7 @@ const Register = () => {
           </div>
 
           <Mascot
-            emotion="felice"
+            variant="felice"
             bubbleClassName="mr-20 text-balance"
             imgClassName="w-40!"
           >

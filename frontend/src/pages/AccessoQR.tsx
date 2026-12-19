@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Logo from "../components/brand/Logo";
 import Button from "../components/ui/Button";
-import Mascot from "../components/ui/Mascot";
+import Mascot from "../components/brand/Mascot";
 import Select from "../components/ui/Select";
 import QrScanner from "../components/auth/QrScanner";
 import LoginModalContent from "../components/auth/LoginModalContent";
