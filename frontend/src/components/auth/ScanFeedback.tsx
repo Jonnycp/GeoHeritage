@@ -1,6 +1,6 @@
 import { Icon } from "@iconify/react";
 import Button from "../ui/Button";
-import Mascot from "../ui/Mascot";
+import Mascot from "../brand/Mascot";
 
 type Props = {
   icon: string;

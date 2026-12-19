@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import Button from "../ui/Button";
-import Mascot from "../ui/Mascot";
+import Mascot from "../brand/Mascot";
 import OtpField from "./OtpField";
 import Input from "../ui/Input";
 
@@ -52,6 +52,7 @@ const LoginModalContent = ({
     setLoading(true);
     setError(null);
     try {
+        console.log(code)
       onSuccess();
     } catch {
       setError("Serve internet per accedere. Collegati e riprova.");
