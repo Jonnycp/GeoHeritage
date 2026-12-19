@@ -29,6 +29,7 @@ export interface RouteStop {
   landmarkType: StopLandmarkType;
   lat: number;
   lng: number;
+  status?: "locked" | "current" | "completed";
 }
 
 export interface RouteDetailData {
