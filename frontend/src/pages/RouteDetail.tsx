@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
 import Button from "../components/ui/Button";
-import ExploreMap, { type MapStop } from "../components/map/Exploremap";
+import ExploreMap from "../components/map/Exploremap";
+import type { MapStop } from "../components/map/MapMarker";
 import { getRouteById, type RouteStop } from "../data/routes";
 import RouteDetailPill from "../components/route/RouteDetailPill";
 import BackButton from "../components/ui/BackButton";
@@ -196,7 +197,7 @@ export default function RouteDetail() {
               showGeolocate={false}
               showLabels={false}
               fitBounds
-              selectedStopId={selectedStop?.id ?? null}
+              selectedStopId={selectedStop?.id ?? undefined}
               onSelectStop={(clicked) => {
                 const matched =
                   route.stops.find((stop) => stop.id === clicked.id) ?? null;
