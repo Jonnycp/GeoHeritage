@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
-import MapboxMap, {
-  Layer,
-  Marker,
-  Source,
-  type MapRef,
-} from "react-map-gl/mapbox";
+import { Link, useNavigate, useParams } from "react-router";
+import MapGL, { Layer, Source, type MapRef } from "react-map-gl/maplibre";
+import { MAP_STYLE_URL } from "../components/map/mapStyle";
 import { Icon } from "@iconify/react";
-import "mapbox-gl/dist/mapbox-gl.css";
-import gabbianoOcchiali from "../../assets/mascot/gabbianoOcchiali.svg";
 import Button from "../components/ui/Button";
 import ArrivalScreen from "./ArrivalScreen";
 import { getRouteById } from "../data/routes";
+import Mascot from "../components/brand/Mascot";
+import NoRoute from "../components/route/NoRoute";
+import MapMarker from "../components/map/MapMarker";
+import UserPosition from "../components/map/UserPosition";
+import GeolocalizeButton from "../components/map/GeolocalizeButton";
+import Modal from "../components/ui/Modal";
 
 interface RouteProgress {
   completedStops: number;
@@ -25,7 +25,10 @@ const PROGRESS_STORAGE_KEY = "geoheritage:route-progress";
 const T_ENTER_METERS = 20;
 const T_EXIT_METERS = 25;
 
-function getDefaultProgress(routeId: number, totalStops: number): RouteProgress {
+function getDefaultProgress(
+  routeId: number,
+  totalStops: number,
+): RouteProgress {
   if (routeId === 1 && totalStops >= 3) {
     return {
       completedStops: 2,
@@ -63,7 +66,7 @@ function haversineMeters(
   lat1: number,
   lng1: number,
   lat2: number,
-  lng2: number
+  lng2: number,
 ): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const earthRadius = 6371000;
@@ -79,7 +82,7 @@ function calculateBearingDeg(
   lat1: number,
   lng1: number,
   lat2: number,
-  lng2: number
+  lng2: number,
 ): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const toDeg = (rad: number) => (rad * 180) / Math.PI;
@@ -105,7 +108,7 @@ function formatDistance(meters: number): string {
 function getNavigationHint(
   distanceMeters: number | null,
   geofenceState: GeofenceState,
-  bearingDeg: number | null
+  bearingDeg: number | null,
 ): string {
   if (geofenceState === "ACTIVE") {
     return "Ci sei! Apri la sfida!";
@@ -134,7 +137,7 @@ export default function GameMode() {
   const [progress] = useState<RouteProgress>(() =>
     route
       ? loadRouteProgress(route.id, route.stops.length)
-      : { completedStops: 0, points: 0, starsByStopId: {} }
+      : { completedStops: 0, points: 0, starsByStopId: {} },
   );
 
   // Timer sessione di gioco (in secondi)
@@ -148,7 +151,7 @@ export default function GameMode() {
   const [gpsError, setGpsError] = useState<string | null>(() =>
     "geolocation" in navigator
       ? null
-      : "Geolocalizzazione non supportata dal browser."
+      : "Geolocalizzazione non supportata dal browser.",
   );
   const [geofenceState, setGeofenceState] = useState<GeofenceState>("INACTIVE");
   const [challengeNotice, setChallengeNotice] = useState<string | null>(null);
@@ -196,10 +199,10 @@ export default function GameMode() {
         setGpsError(
           err.code === err.PERMISSION_DENIED
             ? "Permesso GPS negato: abilitalo per tracciare gli spostamenti."
-            : "Segnale GPS in attesa..."
+            : "Segnale GPS in attesa...",
         );
       },
-      { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 }
+      { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 },
     );
 
     return () => navigator.geolocation.clearWatch(watchId);
@@ -223,7 +226,7 @@ export default function GameMode() {
       userCoords.lat,
       userCoords.lng,
       nextStop.lat,
-      nextStop.lng
+      nextStop.lng,
     );
   }, [userCoords, nextStop]);
 
@@ -233,7 +236,7 @@ export default function GameMode() {
       userCoords.lat,
       userCoords.lng,
       nextStop.lat,
-      nextStop.lng
+      nextStop.lng,
     );
   }, [userCoords, nextStop]);
 
@@ -335,25 +338,12 @@ export default function GameMode() {
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ],
-      { padding: { top: 70, bottom: 250, left: 48, right: 48 }, duration: 0, maxZoom: 16.2 }
+      {
+        padding: { top: 70, bottom: 250, left: 48, right: 48 },
+        duration: 0,
+        maxZoom: 16.2,
+      },
     );
-  }
-
-  function handleRecenter() {
-    if (!mapRef.current) return;
-    if (userCoords) {
-      mapRef.current.flyTo({
-        center: [userCoords.lng, userCoords.lat],
-        zoom: 16.5,
-        duration: 500,
-      });
-    } else if (nextStop) {
-      mapRef.current.flyTo({
-        center: [nextStop.lng, nextStop.lat],
-        zoom: 16,
-        duration: 500,
-      });
-    }
   }
 
   function handleConfirmExit() {
@@ -364,91 +354,87 @@ export default function GameMode() {
     }
   }
 
-  if (!route) {
-    return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-gradient-to-b from-[#bfe3ee] to-[#ddf5ef] px-6 text-center">
-        <h1 className="font-title text-2xl font-bold text-text">
-          Percorso non trovato
-        </h1>
-        <div className="mt-6 w-full max-w-xs">
-          <Button variant="primary" onClick={() => navigate("/home")}>
-            Torna alla mappa
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   const walkMinutes =
-    distanceMeters !== null ? Math.max(1, Math.round(distanceMeters / 75)) : null;
+    distanceMeters !== null
+      ? Math.max(1, Math.round(distanceMeters / 75))
+      : null;
   const approachProgress =
     distanceMeters === null
       ? 18
-      : Math.max(10, Math.min(100, Math.round((1 - distanceMeters / 500) * 100)));
+      : Math.max(
+          10,
+          Math.min(100, Math.round((1 - distanceMeters / 500) * 100)),
+        );
   const isInsideGeofence = geofenceState === "ACTIVE";
-  const mascotHint = getNavigationHint(distanceMeters, geofenceState, bearingDeg);
+  const mascotHint = getNavigationHint(
+    distanceMeters,
+    geofenceState,
+    bearingDeg,
+  );
+
+  if (!route) {
+    return <NoRoute />;
+  }
 
   return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-white">
-      {/* Header superiore azzurro con ondina sopra la mappa */}
-      <div className="relative z-20 shrink-0 bg-gradient-to-b from-[#bfe3ee] to-[#d5eff4] px-4 pt-9 pb-3">
-        <div className="grid grid-cols-3 gap-2">
-          {/* Pillola timer */}
-          <div className="flex items-center justify-center gap-1.5 rounded-full bg-white/95 px-2.5 py-2 text-xs font-extrabold text-text shadow-soft">
-            <Icon icon="lucide:clock" className="h-4 w-4 shrink-0 text-primary" />
-            <span className="tabular-nums">{formatClock(elapsedSeconds)}</span>
-          </div>
-
-          {/* Pillola tappe */}
-          <div className="flex items-center justify-center gap-1.5 rounded-full bg-white/95 px-2.5 py-2 text-xs font-extrabold text-text shadow-soft">
+    <main className="relative flex h-dvh w-full flex-col">
+      <div className="relative z-20 shrink-0 bg-bg pb-3">
+        <header className="flex items-center gap-3 px-4 pt-9 pb-3">
+          <Button
+            className="tabular-nums flex-1 disabled:shadow-soft disabled:opacity-100"
+            disabled
+            variant="pill"
+            onClick={() => setShowExitConfirm(true)}
+            aria-label="Esci dalla partita"
+          >
+            <Icon
+              icon="lucide:clock"
+              className="h-4 w-4 shrink-0 text-primary"
+            />
+            {formatClock(elapsedSeconds)}
+          </Button>
+          <Button
+            className="flex-1 disabled:shadow-soft disabled:opacity-100"
+            variant="pill"
+            disabled
+          >
             <Icon
               icon="lucide:map-pin"
               className="h-4 w-4 shrink-0 text-secondary"
             />
-            <span>
-              {completedCount} / {totalStops}
-            </span>
-          </div>
-
-          {/* Pulsante Esci dalla partita */}
-          <button
-            type="button"
+            {completedCount} / {totalStops}
+          </Button>
+          <Button
+            className="flex-1 text-[#d94848]"
+            variant="pill"
             onClick={() => setShowExitConfirm(true)}
             aria-label="Esci dalla partita"
-            className="flex items-center justify-center gap-1.5 rounded-full bg-white/95 px-2.5 py-2 text-xs font-extrabold text-[#d94848] shadow-soft transition-transform active:scale-95"
           >
-            <Icon icon="lucide:log-out" className="h-4 w-4 shrink-0" />
-            <span>Esci</span>
-          </button>
-        </div>
-
-        {/* Ondina bianca morbida sotto la barra */}
+            <Icon icon="lucide:log-out" className="h-4 w-4 shrink-0" /> Esci
+          </Button>
+        </header>
         <svg
           viewBox="0 0 390 14"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute -bottom-3 left-0 h-3.5 w-full text-white/90"
+          className="pointer-events-none absolute -bottom-3 left-0 h-3.5 w-full text-[#bfe3ee]"
         >
-          <path
-            d="M0,0 Q95,14 195,7 T390,4 L390,0 Z"
-            fill="currentColor"
-          />
+          <path d="M0,0 Q95,14 195,7 T390,4 L390,0 Z" fill="currentColor" />
         </svg>
       </div>
 
       {/* Mappa Mapbox a tutto schermo sotto l'header */}
       <div className="relative flex-1 w-full overflow-hidden">
-        <MapboxMap
+        <MapGL
           ref={mapRef}
-          mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
           initialViewState={{
             longitude: initialCenter.longitude,
             latitude: initialCenter.latitude,
-            zoom: 15.8,
+            zoom: 10,
             pitch: 25,
           }}
           onLoad={handleMapLoad}
           style={{ width: "100%", height: "100%" }}
-          mapStyle="mapbox://styles/mapbox/streets-v12"
+          mapStyle={MAP_STYLE_URL}
           attributionControl={false}
         >
           {/* Tratto completato (verde pieno) */}
@@ -495,118 +481,58 @@ export default function GameMode() {
           {/* Marker delle tappe */}
           {route.stops.map((stop) => {
             const isCompleted = stop.order <= completedCount;
-            const isCurrent = stop.order === nextStopOrder && completedCount < totalStops;
+            const isCurrent =
+              stop.order === nextStopOrder && completedCount < totalStops;
 
             return (
-              <Marker
+              <MapMarker
                 key={stop.id}
-                longitude={stop.lng}
-                latitude={stop.lat}
-                anchor="center"
-              >
-                <div className="relative flex flex-col items-center">
-                  {/* Cerchio esterno con numero in alto a destra */}
-                  <div
-                    className={`relative flex items-center justify-center rounded-full bg-white/95 shadow-soft ${isCurrent
-                        ? "h-14 w-14 p-1.5 ring-4 ring-primary/25"
-                        : "h-12 w-12 p-1.5"
-                      }`}
-                  >
-                    <div
-                      className={`flex h-full w-full items-center justify-center rounded-full text-white ${isCompleted
-                          ? "bg-[#248A4D]"
-                          : isCurrent
-                            ? "bg-primary"
-                            : "bg-[#9AA7B0]"
-                        }`}
-                    >
-                      {isCompleted ? (
-                        <Icon icon="lucide:check" className="h-5 w-5 stroke-[3]" />
-                      ) : isCurrent ? (
-                        <Icon icon="lucide:map-pin" className="h-5 w-5" />
-                      ) : (
-                        <Icon icon="lucide:lock" className="h-4 w-4" />
-                      )}
-                    </div>
-
-                    {/* Numerino tappa in alto a destra */}
-                    <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px] font-extrabold text-text shadow-soft ring-1 ring-black/5">
-                      {stop.order}
-                    </span>
-                  </div>
-                </div>
-              </Marker>
+                stop={{
+                  ...stop,
+                  status:
+                    stop.status ??
+                    (isCompleted
+                      ? "completed"
+                      : isCurrent
+                        ? "current"
+                        : "locked"),
+                }}
+              />
             );
           })}
 
           {/* Posizione GPS del giocatore */}
           {userCoords && (
-            <Marker
-              longitude={userCoords.lng}
-              latitude={userCoords.lat}
-              anchor="center"
-            >
-              <div className="relative flex items-center justify-center">
-                <span className="absolute h-8 w-8 animate-ping rounded-full bg-[#2563EB]/30" />
-                <span className="relative h-4 w-4 rounded-full border-[3px] border-white bg-[#2563EB] shadow-soft" />
-              </div>
-            </Marker>
+            <UserPosition lat={userCoords.lat} lng={userCoords.lng} />
           )}
-        </MapboxMap>
-
-        {/* Pulsante Indietro flottante in alto a sinistra */}
-        <button
-          type="button"
-          onClick={() =>
-            window.history.length > 1
-              ? navigate(-1)
-              : navigate(`/percorso/${route.id}`)
-          }
-          aria-label="Torna indietro"
-          className="absolute top-4 left-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-glass backdrop-blur-sm transition-transform active:scale-95"
-        >
-          <Icon icon="lucide:chevron-left" className="h-6 w-6" />
-        </button>
+        </MapGL>
 
         {/* Pulsanti flottanti in alto a destra: Centra GPS + Mappa stilizzata */}
         <div className="absolute top-4 right-4 z-10 flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={handleRecenter}
-            aria-label="Centra sulla mia posizione"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-glass backdrop-blur-sm transition-transform active:scale-95"
-          >
-            <Icon icon="lucide:locate-fixed" className="h-5 w-5" />
-          </button>
+          <GeolocalizeButton
+            mapRef={mapRef}
+            userCoords={userCoords}
+            nextStop={nextStop}
+          />
 
-          <button
-            type="button"
-            onClick={() =>
-              navigate(`/percorso/${route.id}/mappa`, {
-                state: { from: "game" },
-              })
-            }
+          <Link
+            to={`/percorso/${route.id}/mappa`}
             aria-label="Apri mappa stilizzata del tesoro"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-text shadow-glass backdrop-blur-sm transition-transform active:scale-95"
           >
             <Icon icon="pinhead:treasure-map" className="h-5 w-5" />
-          </button>
+          </Link>
         </div>
 
         {/* Scheda inferiore "Prossima tappa" + Mascotte appoggiata sul bordo */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-5">
           <div className="relative mx-auto max-w-md">
-            {/* Gabbiano con occhiali e fumetto appoggiato sopra il bordo destro */}
-            <div className="pointer-events-none relative z-30 -mb-5 flex items-end justify-end pr-1">
-              <div className="mb-9 -mr-3 max-w-[185px] rounded-[18px] border-[2.5px] border-paper-border bg-paper px-3 py-2 text-xs font-bold leading-snug text-paper-text shadow-soft">
-                {mascotHint}
-              </div>
-              <img
-                src={gabbianoOcchiali}
-                alt=""
-                className="h-24 w-24 shrink-0 object-contain drop-shadow-sm"
-              />
-            </div>
+            <Mascot
+              imgClassName="h-24 w-24 ml-32 pl-16"
+              bubbleClassName="max-w-[185px] text-xs!"
+            >
+              {mascotHint}
+            </Mascot>
 
             {/* Card bianca navigazione */}
             <section
@@ -616,7 +542,7 @@ export default function GameMode() {
               {nextStop ? (
                 <>
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
-                    Prossima tappa · {nextStop.order} di {totalStops}
+                    Prossima tappa - {nextStop.order} di {totalStops}
                   </p>
                   <h1 className="mt-0.5 font-title text-[22px] font-bold leading-tight text-text">
                     {nextStop.name}
@@ -645,7 +571,7 @@ export default function GameMode() {
                       <p className="mt-1 text-xs font-semibold text-text-darker">
                         {walkMinutes !== null
                           ? `circa ${walkMinutes} ${walkMinutes === 1 ? "minuto" : "minuti"} a piedi`
-                          : gpsError ?? "In attesa della tua posizione"}
+                          : (gpsError ?? "In attesa della tua posizione")}
                       </p>
                     </div>
                   </div>
@@ -671,7 +597,7 @@ export default function GameMode() {
                         className="py-2.5 text-base"
                         onClick={() =>
                           setChallengeNotice(
-                            `Sei dentro l'area di ${nextStop.name}! (schermata sfida/quiz in arrivo)`
+                            `Sei dentro l'area di ${nextStop.name}! (schermata sfida/quiz in arrivo)`,
                           )
                         }
                       >
@@ -715,54 +641,47 @@ export default function GameMode() {
           onDiscoverStory={() => {
             setShowArrivalScreen(false);
             setChallengeNotice(
-              `La storia di ${nextStop.name} sarà disponibile a breve.`
+              `La storia di ${nextStop.name} sarà disponibile a breve.`,
             );
           }}
           onClose={() => setShowArrivalScreen(false)}
         />
       )}
 
-      {showExitConfirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="exit-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-text/45 px-5 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-sm rounded-[28px] bg-white p-6 text-center shadow-glass">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ff6b6b]/15 text-[#d94848]">
-              <Icon icon="lucide:log-out" className="h-7 w-7" />
-            </div>
+      <Modal open={showExitConfirm} onClose={() => setShowExitConfirm(false)}>
+        <div className="text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ff6b6b]/15 text-[#d94848]">
+            <Icon icon="lucide:log-out" className="h-7 w-7" />
+          </div>
 
-            <h2
-              id="exit-dialog-title"
-              className="mt-4 font-title text-xl font-bold text-text"
+          <h2
+            id="exit-dialog-title"
+            className="mt-4 font-title text-xl font-bold text-text"
+          >
+            Vuoi uscire dalla partita?
+          </h2>
+          <p className="mt-2 text-sm font-semibold text-text-darker">
+            Stai per uscire da «{route.title}». I progressi completati finora
+            resteranno salvati.
+          </p>
+
+          <div className="mt-6 flex flex-col gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => setShowExitConfirm(false)}
             >
-              Vuoi uscire dalla partita?
-            </h2>
-            <p className="mt-2 text-sm font-semibold text-text-darker">
-              Stai per uscire da «{route.title}». I progressi completati finora
-              resteranno salvati.
-            </p>
-
-            <div className="mt-6 flex flex-col gap-3">
-              <Button
-                variant="secondary"
-                onClick={() => setShowExitConfirm(false)}
-              >
-                Continua a giocare
-              </Button>
-              <Button
-                variant="primary"
-                className="!bg-[#ff6b6b] !shadow-[0_6px_0_#c94141]"
-                onClick={handleConfirmExit}
-              >
-                Esci dalla partita
-              </Button>
-            </div>
+              Continua a giocare
+            </Button>
+            <Button
+              variant="primary"
+              className="!bg-[#ff6b6b] !shadow-[0_6px_0_#c94141]"
+              onClick={handleConfirmExit}
+            >
+              Esci dalla partita
+            </Button>
           </div>
         </div>
-      )}
-    </div>
+      </Modal>
+    </main>
   );
 }
