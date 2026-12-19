@@ -1,22 +1,15 @@
-import { memo, useMemo, useRef } from "react";
-import MapboxMap, {
-  Marker,
+import { memo, useMemo, useRef, useState } from "react";
+import MapGL, {
   Source,
   Layer,
   GeolocateControl,
   type MapRef,
-} from "react-map-gl/mapbox";
-import { Icon } from "@iconify/react";
-import "mapbox-gl/dist/mapbox-gl.css";
-
-export interface MapStop {
-  id: string | number;
-  name: string;
-  lat: number;
-  lng: number;
-  color: "secondary" | "primary" | "yellow" | "coral" | "navy";
-  order?: number;
-}
+} from "react-map-gl/maplibre";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { MAP_STYLE_URL } from "./mapStyle";
+import MapMarker from "./MapMarker";
+import type { MapStop } from "./MapMarker";
+import GeolocalizeButton from "./GeolocalizeButton";
 
 interface ExploreMapProps {
   stops: MapStop[];
@@ -24,16 +17,8 @@ interface ExploreMapProps {
   showGeolocate?: boolean;
   showLabels?: boolean;
   fitBounds?: boolean;
-  selectedStopId?: string | number | null;
+  selectedStopId?: number | undefined;
 }
-
-const PIN_COLORS: Record<MapStop["color"], string> = {
-  secondary: "bg-secondary text-white",
-  primary: "bg-primary text-white",
-  yellow: "bg-[#f9c835] text-text",
-  coral: "bg-[#ff6b6b] text-white",
-  navy: "bg-text text-white",
-};
 
 function ExploreMap({
   stops,
@@ -41,9 +26,10 @@ function ExploreMap({
   showGeolocate = true,
   showLabels = true,
   fitBounds = false,
-  selectedStopId = null,
+  selectedStopId,
 }: ExploreMapProps) {
   const mapRef = useRef<MapRef>(null);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const routeGeoJson = useMemo(
     () => ({
@@ -86,9 +72,8 @@ function ExploreMap({
   }
 
   return (
-    <MapboxMap
+    <MapGL
       ref={mapRef}
-      mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
       initialViewState={{
         longitude: initialCenter.longitude,
         latitude: initialCenter.latitude,
@@ -97,15 +82,26 @@ function ExploreMap({
       }}
       onLoad={handleMapLoad}
       style={{ width: "100%", height: "100%" }}
-      mapStyle="mapbox://styles/mapbox/streets-v12"
+      mapStyle={MAP_STYLE_URL}
       attributionControl={false}
     >
       {showGeolocate && (
-        <GeolocateControl
-          position="top-right"
-          trackUserLocation
-          showUserHeading
-        />
+        <>
+          <GeolocateControl
+            positionOptions={{ enableHighAccuracy: true }}
+            trackUserLocation={true}
+            onGeolocate={(e) => {
+              setUserCoords({
+                lat: e.coords.latitude,
+                lng: e.coords.longitude,
+              });
+            }}
+          />
+        <GeolocalizeButton
+        mapRef={mapRef}
+        userCoords={userCoords}
+        className="absolute top-3 right-3"
+      /></>
       )}
 
       <Source id="route-line" type="geojson" data={routeGeoJson}>
@@ -124,47 +120,11 @@ function ExploreMap({
       </Source>
 
       {stops.map((stop) => {
-        const isSelected = selectedStopId === stop.id;
         return (
-          <Marker
-            key={stop.id}
-            longitude={stop.lng}
-            latitude={stop.lat}
-            anchor={showLabels || isSelected ? "bottom" : "center"}
-            onClick={(e) => {
-              e.originalEvent.stopPropagation();
-              onSelectStop?.(stop);
-            }}
-          >
-            <div className="group relative flex cursor-pointer flex-col items-center">
-              {(showLabels || isSelected) && (
-                <span className="pointer-events-none mb-1.5 whitespace-nowrap rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-text shadow-soft">
-                  {stop.name}
-                </span>
-              )}
-
-              <div
-                className={`flex items-center justify-center rounded-full bg-white/85 shadow-soft backdrop-blur-sm transition-transform active:scale-95 ${
-                  stop.order !== undefined ? "h-9 w-9 p-1" : "h-12 w-12 p-1.5"
-                } ${isSelected ? "scale-110 ring-2 ring-secondary" : ""}`}
-              >
-                <div
-                  className={`flex h-full w-full items-center justify-center rounded-full ${PIN_COLORS[stop.color]}`}
-                >
-                  {stop.order !== undefined ? (
-                    <span className="font-title text-sm font-bold leading-none">
-                      {stop.order}
-                    </span>
-                  ) : (
-                    <Icon icon="lucide:map-pin" className="h-5 w-5" />
-                  )}
-                </div>
-              </div>
-            </div>
-          </Marker>
+          <MapMarker stop={stop} showLabels={showLabels}  key={stop.id} isSelected={stop.id === selectedStopId} onClick={onSelectStop}/>
         );
       })}
-    </MapboxMap>
+    </MapGL>
   );
 }
 
