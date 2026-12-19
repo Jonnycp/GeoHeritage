@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import AppLayout from "./components/layout/AppLayout";
 
 import AccessoQR from "./pages/AccessoQR";
+import RegisterPage from "./pages/Register";
 import HomePage from "./pages/homepage";
 import RouteDetail from "./pages/RouteDetail";
 import DownloadOffline from "./pages/DownloadOffline";
@@ -11,6 +12,7 @@ import GameMode from "./pages/GameMode";
 
 export const router = createBrowserRouter([
   { path: "/", Component: AccessoQR },
+  { path: "/sign-up", Component: RegisterPage },
   {
     Component: AppLayout,
     children: [
