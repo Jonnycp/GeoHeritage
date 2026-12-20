@@ -12,6 +12,7 @@ import MapMarker from "../components/map/MapMarker";
 import UserPosition from "../components/map/UserPosition";
 import GeolocalizeButton from "../components/map/GeolocalizeButton";
 import Modal from "../components/layout/Modal";
+import ProgressBar from "../components/ui/ProgressBar";
 
 interface RouteProgress {
   completedStops: number;
@@ -577,12 +578,7 @@ export default function GameMode() {
                   </div>
 
                   {/* Barra arancione di avvicinamento */}
-                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E3F3F0]">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{ width: `${approachProgress}%` }}
-                    />
-                  </div>
+                  <ProgressBar progress={approachProgress} className="mt-3 h-3! *:bg-primary *:shadow-[inset_0_-2px_0_var(--color-secondary-primary)]" />
 
                   {/* Stato geofence raggiunto o stato offline/sincronizzazione */}
                   {isInsideGeofence ? (
