@@ -210,7 +210,7 @@ export default function TreasureMap() {
   }
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-bg px-4 pt-9 pb-6">
+    <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-bg px-4 pt-7 pb-6">
       {/* Nuvole decorative sullo sfondo */}
       <img
             src={clouds}

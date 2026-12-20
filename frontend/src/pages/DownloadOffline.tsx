@@ -98,7 +98,7 @@ export default function DownloadOffline() {
   const downloadedMb = Math.round((progress / 100) * TOTAL_SIZE_MB);
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col bg-bg px-5 pt-7 pb-8">
+    <main className="relative flex min-h-dvh w-full flex-col bg-bg px-5 pt-7 pb-8">
       <img
             src={clouds}
             alt=""
@@ -106,7 +106,7 @@ export default function DownloadOffline() {
             className="pointer-events-none absolute -z-10 w-full max-w-md object-contain"
           />
 
-      <header className="fixed z-10 flex items-center">
+      <header className="fixed z-20 flex items-center">
         <BackButton />
       </header>
 
@@ -221,6 +221,6 @@ export default function DownloadOffline() {
             Inizia a giocare
           </Button>
       </div>
-    </div>
+    </main>
   );
 }

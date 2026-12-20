@@ -380,7 +380,7 @@ export default function GameMode() {
   return (
     <main className="relative flex h-dvh w-full flex-col">
       <div className="relative z-20 shrink-0 bg-bg pb-3">
-        <header className="flex items-center gap-3 px-4 pt-9 pb-3">
+        <header className="flex items-center gap-3 px-4 pt-7 pb-3">
           <Button
             className="tabular-nums flex-1 disabled:shadow-soft disabled:opacity-100"
             disabled
