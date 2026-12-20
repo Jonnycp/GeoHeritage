@@ -11,7 +11,7 @@ import NoRoute from "../components/route/NoRoute";
 import MapMarker from "../components/map/MapMarker";
 import UserPosition from "../components/map/UserPosition";
 import GeolocalizeButton from "../components/map/GeolocalizeButton";
-import Modal from "../components/ui/Modal";
+import Modal from "../components/layout/Modal";
 
 interface RouteProgress {
   completedStops: number;
