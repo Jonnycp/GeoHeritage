@@ -4,7 +4,8 @@ import ProfileBadge from "../components/layout/ProfileBadge";
 import profileImg from "../../assets/jo.png";
 import Pills from "../components/ui/Pills";
 import NearbyRoutes from "../components/route/NearbyRoutes";
-import ExploreMap, { type MapStop } from "../components/map/Exploremap";
+import ExploreMap from "../components/map/Exploremap";
+import type { MapStop } from "../components/map/MapMarker";
 import { MOCK_ROUTES } from "../data/routes";
 import { useNavigate } from "react-router";
 
