@@ -4,6 +4,7 @@ import MapGL, {
   Layer,
   GeolocateControl,
   type MapRef,
+  type GeolocateControlInstance,
 } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MAP_STYLE_URL } from "./mapStyle";
@@ -29,6 +30,7 @@ function ExploreMap({
   selectedStopId,
 }: ExploreMapProps) {
   const mapRef = useRef<MapRef>(null);
+  const geolocateRef = useRef<GeolocateControlInstance>(null);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const routeGeoJson = useMemo(
@@ -88,6 +90,7 @@ function ExploreMap({
       {showGeolocate && (
         <>
           <GeolocateControl
+           ref={geolocateRef}
             positionOptions={{ enableHighAccuracy: true }}
             trackUserLocation={true}
             onGeolocate={(e) => {
@@ -99,6 +102,8 @@ function ExploreMap({
           />
         <GeolocalizeButton
         mapRef={mapRef}
+        geolocateRef={geolocateRef}
+        
         userCoords={userCoords}
         className="absolute top-3 right-3"
       /></>

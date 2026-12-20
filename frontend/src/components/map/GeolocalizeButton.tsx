@@ -1,26 +1,27 @@
 import { Icon } from "@iconify/react";
-import {
-  type MapRef,
-} from "react-map-gl/maplibre";
+import type { GeolocateControl } from "maplibre-gl";
+import { type MapRef } from "react-map-gl/maplibre";
 
 interface GeolocalizeButtonProps {
   mapRef: React.RefObject<MapRef | null>;
+  geolocateRef?: React.RefObject<GeolocateControl | null>;
   userCoords: { lng: number; lat: number } | null;
   nextStop?: { lng: number; lat: number } | null;
   className?: string;
 }
 
-
 const GeolocalizeButton = ({
   mapRef,
+  geolocateRef,
   className,
   userCoords,
   nextStop,
 }: GeolocalizeButtonProps) => {
-  
-    function handleRecenter() {
-        console.log("handleRecenter called", mapRef.current, userCoords, nextStop);
+  function handleRecenter() {
     if (!mapRef.current) return;
+    if (!userCoords && geolocateRef?.current) {
+      geolocateRef.current?.trigger();
+    }
     if (userCoords) {
       mapRef.current.flyTo({
         center: [userCoords.lng, userCoords.lat],
