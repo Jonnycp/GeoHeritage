@@ -1,11 +1,11 @@
-const ProgressBar = ({ progress }: { progress: number }) => {
+const ProgressBar = ({ progress, className }: { progress: number; className?: string }) => {
   return (
     <div
       role="progressbar"
       aria-valuenow={progress}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="mt-3 h-3.5 w-full overflow-hidden rounded-full bg-[#E3F3F0]"
+      className={`mt-3 h-3.5 w-full overflow-hidden rounded-full bg-[#E3F3F0] ${className}`}
     >
       <div
         className="h-full rounded-full bg-secondary shadow-[inset_0_-2px_0_var(--color-secondary-darker)] transition-all duration-100 ease-out"
