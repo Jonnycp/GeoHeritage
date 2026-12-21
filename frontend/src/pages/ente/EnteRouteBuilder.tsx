@@ -1,495 +1,417 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import MapGL, { Layer, Marker, Source } from "react-map-gl/maplibre";
 import { Icon } from "@iconify/react";
-import Button from "../../components/ui/Button";
-import Input from "../../components/ui/Input";
-import Pills from "../../components/ui/Pills";
-import Modal from "../../components/ui/Modal";
-import EnteHeader from "../../components/ente/EnteHeader";
-import EnteMapCanvas from "../../components/ente/EnteMapCanvas";
-import {
-  CHALLENGE_META,
-  DEFAULT_BUILDER_STOPS,
-  FINALE_OPTIONS,
-  type ChallengeType,
-  type EditableStop,
-} from "../../data/ente";
+import type { EnteRouteDraft, EnteStopDraft, LandmarkType, StopColor } from "@geoheritage/types";
+import ChallengeEditor from "../../components/ente/ChallengeEditor";
+import { CHALLENGE_TYPES, newChallenge } from "../../components/ente/challengeOptions";
+import { Card, Field, inputCls, SmallButton } from "../../components/ente/EnteUi";
+import MediaInput from "../../components/ente/MediaInput";
+import { MAP_STYLE_URL } from "../../components/map/mapStyle";
+import { errorMessage } from "../../components/ui/errorMessage";
+import { enteRepository } from "../../composition";
 
-const DIFFICULTIES = ["Facile", "Media", "Difficile"];
-const CHALLENGE_TYPES = Object.keys(CHALLENGE_META) as ChallengeType[];
+const COLORS: StopColor[] = ["secondary", "primary", "yellow", "coral", "navy"];
+const COLOR_HEX: Record<StopColor, string> = { secondary: "#22b8a5", primary: "#ff8a3d", yellow: "#f9c835", coral: "#ff6b6b", navy: "#16384a" };
+const LANDMARKS: { v: LandmarkType; l: string }[] = [
+  { v: "square", l: "Piazza" },
+  { v: "arch", l: "Arco" },
+  { v: "basilica", l: "Basilica" },
+  { v: "cathedral", l: "Cattedrale" },
+  { v: "castle", l: "Castello" },
+  { v: "campus", l: "Edificio storico" },
+];
+const FINALES: { v: EnteRouteDraft["finale"]["type"]; l: string; d: string }[] = [
+  { v: "chest", l: "Forziere con puzzle", d: "Riordinare le carte raccolte per data" },
+  { v: "boss", l: "Quiz del boss", d: "Domande finali con le vite" },
+  { v: "inventory", l: "Inventario a tappe", d: "Forziere con le carte di ogni tappa" },
+  { v: "chest_boss", l: "Puzzle + boss", d: "Forziere e poi il guardiano" },
+];
 
-export default function EnteRouteBuilder() {
-  const [title, setTitle] = useState("Tracce di San Nicola");
-  const [description, setDescription] = useState(
-    "Un viaggio tra mare e leggenda"
-  );
-  const [difficulty, setDifficulty] = useState("Facile");
-  const [finale, setFinale] = useState("forziere");
-  const [stops, setStops] = useState<EditableStop[]>(DEFAULT_BUILDER_STOPS);
-  const [selectedStopId, setSelectedStopId] = useState<number | null>(3);
-  const [statusLabel, setStatusLabel] = useState("Bozza salvata 2 minuti fa");
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
+const emptyDraft = (): EnteRouteDraft => ({ title: "", description: "", area: "", difficulty: "facile", durationMinutes: 60, stops: [], finale: { type: "chest", points: 150, bossName: "", bossQuestions: [] } });
 
-  // Modals
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [pendingCoords, setPendingCoords] = useState<{
-    x: number;
-    y: number;
-    lat: number;
-    lng: number;
-  } | null>(null);
-  const [newStopName, setNewStopName] = useState("");
-  const [newStopChallenge, setNewStopChallenge] =
-    useState<ChallengeType>("Quiz lampo");
-  const [toast, setToast] = useState<string | null>(null);
+function newStop(order: number, lat: number, lng: number): EnteStopDraft {
+  return {
+    order,
+    name: `Tappa ${order}`,
+    shortName: `Tappa ${order}`,
+    lat,
+    lng,
+    color: COLORS[(order - 1) % COLORS.length],
+    landmarkType: "square",
+    story: { title: "", text: "" },
+    challenges: [newChallenge("quiz")],
+    card: { title: "", year: "" },
+    arrivalPoints: 30,
+  };
+}
 
-  const totalMinutes = stops.reduce((sum, s) => sum + s.durationMinutes, 0);
+/** Figma E2 - Editor del percorso: dati, tappe sulla mappa, sfide e finale. */
+export default function EnteRouteEditor() {
+  const { id } = useParams();
+  const isNew = !id || id === "nuovo";
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState<EnteRouteDraft | null>(isNew ? emptyDraft() : null);
+  const [tab, setTab] = useState<"info" | "stops" | "finale">("info");
+  const [sel, setSel] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  function markSaved() {
-    setStatusLabel("Bozza salvata adesso");
-  }
+  useEffect(() => {
+    if (isNew) return;
+    enteRepository.route(id!).then(setDraft, (e: unknown) => setError(errorMessage(e)));
+  }, [id, isNew]);
 
-  function openAddStopModal(coords?: {
-    x: number;
-    y: number;
-    lat: number;
-    lng: number;
-  }) {
-    setPendingCoords(
-      coords ?? {
-        x: Math.min(88, 20 + stops.length * 14),
-        y: Math.max(18, 76 - stops.length * 10),
-        lat: 41.128 + stops.length * 0.0004,
-        lng: 16.869 + stops.length * 0.0004,
-      }
+  const line = useMemo(() => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: (draft?.stops ?? []).map((s) => [s.lng, s.lat]) } }), [draft?.stops]);
+  if (!draft) {
+    return error ? (
+      <p role="alert" className="font-bold text-red-500">{error}</p>
+    ) : (
+      <p role="status" className="font-bold text-text-darker">Caricamento percorso…</p>
     );
-    setNewStopName("");
-    setNewStopChallenge("Quiz lampo");
-    setAddModalOpen(true);
   }
 
-  function handleConfirmAddStop(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = newStopName.trim();
-    if (!trimmed) return;
-    const nextId =
-      stops.reduce((max, s) => Math.max(max, s.id), 0) + 1;
-    const coords = pendingCoords ?? {
-      x: 50,
-      y: 50,
-      lat: 41.1285,
-      lng: 16.8702,
-    };
-    const nextStop: EditableStop = {
-      id: nextId,
-      name: trimmed,
-      challenge: newStopChallenge,
-      lat: coords.lat,
-      lng: coords.lng,
-      x: coords.x,
-      y: coords.y,
-      durationMinutes: 15,
-    };
-    setStops((prev) => [...prev, nextStop]);
-    setSelectedStopId(nextId);
-    setAddModalOpen(false);
-    setPendingCoords(null);
-    markSaved();
+  const stop = draft.stops[sel] as EnteStopDraft | undefined;
+  const set = (patch: Partial<EnteRouteDraft>) => setDraft({ ...draft, ...patch });
+  const setStop = (patch: Partial<EnteStopDraft>) => set({ stops: draft.stops.map((s, i) => (i === sel ? { ...s, ...patch } : s)) });
+  const renumber = (stops: EnteStopDraft[]) => stops.map((s, i) => ({ ...s, order: i + 1 }));
+
+  function addStop(lat?: number, lng?: number) {
+    const last = draft!.stops.at(-1);
+    const s = newStop(draft!.stops.length + 1, lat ?? (last ? last.lat + 0.001 : 41.1285), lng ?? (last ? last.lng + 0.001 : 16.8719));
+    set({ stops: [...draft!.stops, s] });
+    setSel(draft!.stops.length);
+    setTab("stops");
   }
 
-  function handleRemoveStop(stopId: number) {
-    setStops((prev) => prev.filter((s) => s.id !== stopId));
-    if (selectedStopId === stopId) setSelectedStopId(null);
-    markSaved();
+  function move(i: number, d: -1 | 1) {
+    const arr = [...draft!.stops];
+    const j = i + d;
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    set({ stops: renumber(arr) });
+    setSel(j);
   }
 
-  function handleDrop(targetIndex: number) {
-    if (dragIndex === null || dragIndex === targetIndex) {
-      setDragIndex(null);
-      return;
+  async function save() {
+    if (draft!.title.trim().length < 3) {
+      setError("Dai al percorso un titolo di almeno 3 lettere.");
+      setTab("info");
+      return null;
     }
-    setStops((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(dragIndex, 1);
-      next.splice(targetIndex, 0, moved);
-      return next;
-    });
-    setDragIndex(null);
-    markSaved();
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = isNew ? await enteRepository.createRoute(draft!) : await enteRepository.saveRoute(id!, draft!);
+      setDraft(saved);
+      setNotice("Bozza salvata");
+      if (isNew && saved.id) navigate(`/ente/percorsi/${saved.id}`, { replace: true });
+      return saved;
+    } catch (e) {
+      setError(errorMessage(e));
+      return null;
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handlePublish() {
-    setStatusLabel("Pubblicato • Visibile ai giocatori");
-    setToast(`Percorso "${title}" pubblicato con successo!`);
-    setTimeout(() => setToast(null), 3500);
+  async function publish(p: boolean) {
+    const saved = await save();
+    if (!saved?.id) return;
+    try {
+      setDraft(await enteRepository.publish(saved.id, p));
+      setNotice(p ? "Percorso pubblicato" : "Percorso ritirato");
+    } catch (e) {
+      setError(errorMessage(e));
+    }
   }
 
+  async function remove() {
+    if (isNew || !window.confirm("Eliminare definitivamente questo percorso?")) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await enteRepository.deleteRoute(id!);
+      navigate("/ente/percorsi", { replace: true });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const center = stop ?? draft.stops[0];
   return (
-    <div className="flex flex-col gap-5">
-      <EnteHeader
-        title={title.trim() || "Nuovo percorso"}
-        subtitle={statusLabel}
-        actions={
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setPreviewOpen(true)}
-              className="w-auto! inline-flex items-center gap-1.5 px-4! py-2! text-sm!"
-            >
-              <Icon icon="lucide:eye" className="h-4 w-4" />
-              Anteprima
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handlePublish}
-              className="w-auto! inline-flex items-center gap-1.5 px-5! py-2.5! text-sm!"
-            >
-              <Icon icon="lucide:flag" className="h-4 w-4" />
-              Pubblica
-            </Button>
-          </>
-        }
-      />
+    <div className="flex flex-col gap-4">
+      <header className="flex items-center gap-3">
+        <button onClick={() => navigate("/ente/percorsi")} aria-label="Indietro" className="grid size-10 place-items-center rounded-full bg-white shadow-soft">
+          <Icon icon="lucide:chevron-left" />
+        </button>
+        <h1 className="flex-1 truncate font-title text-3xl">{draft.title || "Nuovo percorso"}</h1>
+        <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${draft.status === "published" ? "bg-[#e1f7e4] text-[#248a4d]" : "bg-alert text-[#a57b00]"}`}>
+          {draft.status === "published" ? "Pubblicato" : "Bozza"}
+        </span>
+        {!isNew && (
+          <SmallButton variant="danger" onClick={() => void remove()}>
+            <Icon icon="lucide:trash-2" />
+          </SmallButton>
+        )}
+        <SmallButton variant="secondary" disabled={saving} onClick={() => void save()}>
+          {saving ? "Salvo…" : "Salva bozza"}
+        </SmallButton>
+        <SmallButton disabled={saving} onClick={() => void publish(draft.status !== "published")}>
+          {draft.status === "published" ? "Ritira" : "Pubblica"}
+        </SmallButton>
+      </header>
+      {notice && <p role="status" className="rounded-2xl bg-[#e1f7e4] p-3 text-sm font-bold text-[#248a4d]">{notice}</p>}
+      {error && <p className="rounded-2xl bg-[#feeceb] p-3 text-sm font-bold text-[#b42318]">{error}</p>}
 
-      {toast && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#b9e6c1] bg-[#e1f7e4] px-4 py-3 text-sm font-bold text-[#248a4d] shadow-soft"
-        >
-          <Icon icon="lucide:check-circle-2" className="h-5 w-5 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
-
-      {/* Workspace a 3 colonne */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1fr_1.15fr_1.15fr]">
-        {/* Colonna 1: Dettagli */}
-        <section className="rounded-3xl border border-[#e6f0ee] bg-white p-6 shadow-soft">
-          <h2 className="mb-4 font-title text-lg font-bold text-text">
-            Dettagli
-          </h2>
-
-          <div className="flex flex-col gap-4">
-            <Input
-              variant="plain"
-              id="route-title"
-              type="text"
-              label="Titolo"
-              placeholder="Es. Tracce di San Nicola"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                markSaved();
-              }}
-            />
-
-            <Input
-              variant="plain"
-              id="route-description"
-              type="text"
-              label="Descrizione"
-              placeholder="Racconta il percorso in una frase"
-              value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                markSaved();
-              }}
-            />
-
-            <div>
-              <span className="mb-2 block text-sm font-bold text-text">
-                Difficoltà
-              </span>
-              <Pills
-                options={DIFFICULTIES}
-                selected={difficulty}
-                onSelect={(opt) => {
-                  setDifficulty(opt);
-                  markSaved();
-                }}
-                className="px-0.5 py-1.5"
-              />
-            </div>
-
-            <div>
-              <span className="mb-2 block text-sm font-bold text-text">
-                Finale del percorso
-              </span>
-              <div className="flex flex-col gap-2.5">
-                {FINALE_OPTIONS.map((option) => {
-                  const isSelected = finale === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => {
-                        setFinale(option.id);
-                        markSaved();
-                      }}
-                      className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-3 text-left text-sm font-bold transition-all ${
-                        isSelected
-                          ? "border-2 border-[#2d8a5b] bg-[#effaf3] text-[#1f5d3e]"
-                          : "border-[#e2ecea] bg-[#f8fcfb] text-text hover:border-secondary/50"
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <Icon icon={option.icon} className="h-4 w-4 shrink-0" />
-                        <span>{option.label}</span>
-                      </span>
-                      {isSelected && (
-                        <Icon
-                          icon="lucide:check"
-                          className="h-4 w-4 text-[#2d8a5b] stroke-[3]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Colonna 2: Tappe */}
-        <section className="rounded-3xl border border-[#e6f0ee] bg-white p-6 shadow-soft">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="font-title text-lg font-bold text-text">Tappe</h2>
-            <span className="rounded-full bg-[#e1f5f1] px-3 py-1 text-xs font-extrabold text-secondary-darker">
-              {stops.length} {stops.length === 1 ? "tappa" : "tappe"} ·{" "}
-              {totalMinutes} min
-            </span>
-          </div>
-
-          <ul className="flex flex-col gap-2.5">
-            {stops.map((stop, idx) => {
-              const meta = CHALLENGE_META[stop.challenge];
-              const isSelected = stop.id === selectedStopId;
-
-              return (
-                <li
-                  key={stop.id}
-                  draggable
-                  onDragStart={() => setDragIndex(idx)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => handleDrop(idx)}
-                  onDragEnd={() => setDragIndex(null)}
-                  onClick={() => setSelectedStopId(stop.id)}
-                  className={`group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3 py-3 transition-all ${
-                    isSelected
-                      ? "border-2 border-[#f4cb57] bg-[#fff6d6]"
-                      : "border-[#e6f0ee] bg-[#f8fcfb] hover:border-secondary/40"
-                  } ${dragIndex === idx ? "opacity-50" : ""}`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Icon
-                      icon="lucide:grip-vertical"
-                      className="h-4 w-4 shrink-0 cursor-grab text-text-darker/60"
-                    />
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-title text-xs font-bold text-white ${
-                        isSelected ? "bg-primary" : "bg-secondary"
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold text-text">
-                        {stop.name}
-                      </p>
-                      <p className="text-xs font-semibold text-text-darker">
-                        {stop.challenge}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className={`flex h-8 w-8 items-center justify-center rounded-full ${meta.badgeBg} ${meta.badgeColor}`}
-                      title={stop.challenge}
-                    >
-                      <Icon icon={meta.icon} className="h-4 w-4" />
-                    </span>
-                    {stops.length > 1 && (
-                      <button
-                        type="button"
-                        aria-label={`Rimuovi ${stop.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveStop(stop.id);
-                        }}
-                        className="hidden h-7 w-7 items-center justify-center rounded-full text-text-darker hover:bg-red-50 hover:text-red-500 group-hover:flex"
-                      >
-                        <Icon icon="lucide:trash-2" className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-
-          <button
-            type="button"
-            onClick={() => openAddStopModal()}
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-secondary/60 bg-white py-3 text-sm font-extrabold text-secondary-darker transition-colors hover:bg-[#effaf8]"
-          >
-            <Icon icon="lucide:plus" className="h-4 w-4 stroke-[2.5]" />
-            Aggiungi tappa
-          </button>
-        </section>
-
-        {/* Colonna 3: Mappa interattiva */}
-        <EnteMapCanvas
-          stops={stops}
-          selectedStopId={selectedStopId}
-          onSelectStop={setSelectedStopId}
-          onAddStopAt={openAddStopModal}
-        />
-      </div>
-
-      {/* Modal: Aggiungi tappa */}
-      <Modal open={addModalOpen} onClose={() => setAddModalOpen(false)}>
-        <form onSubmit={handleConfirmAddStop} className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-title text-xl font-bold text-text">
-              Nuova tappa
-            </h2>
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(false)}
-              aria-label="Chiudi"
-              className="rounded-full p-1 text-text-darker hover:bg-[#f2fbf9]"
-            >
-              <Icon icon="lucide:x" className="h-5 w-5" />
-            </button>
-          </div>
-
-          <Input
-            variant="plain"
-            id="new-stop-name"
-            type="text"
-            label="Nome del luogo"
-            placeholder="Es. Piazza del Ferrarese"
-            value={newStopName}
-            onChange={(e) => setNewStopName(e.target.value)}
-          />
-
-          <div>
-            <span className="mb-2 block text-sm font-bold text-text">
-              Tipo di sfida
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              {CHALLENGE_TYPES.map((type) => {
-                const meta = CHALLENGE_META[type];
-                const active = newStopChallenge === type;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setNewStopChallenge(type)}
-                    className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition-all ${
-                      active
-                        ? "border-2 border-secondary bg-[#e1f5f1] text-secondary-darker"
-                        : "border-[#e2ecea] bg-white text-text"
-                    }`}
-                  >
-                    <Icon icon={meta.icon} className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{type}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-2 flex gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setAddModalOpen(false)}
-              className="py-2.5! text-sm!"
-            >
-              Annulla
-            </Button>
-            <Button
-              type="submit"
-              disabled={!newStopName.trim()}
-              className="py-2.5! text-sm!"
-            >
-              Aggiungi
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Modal: Anteprima percorso */}
-      <Modal open={previewOpen} onClose={() => setPreviewOpen(false)}>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
         <div className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <span className="rounded-full bg-[#e1f5f1] px-2.5 py-0.5 text-xs font-extrabold text-secondary-darker">
-                Anteprima giocatore
-              </span>
-              <h2 className="mt-2 font-title text-2xl font-bold text-text">
-                {title || "Senza titolo"}
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-text-darker">
-                {description}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(false)}
-              aria-label="Chiudi anteprima"
-              className="rounded-full p-1 text-text-darker hover:bg-[#f2fbf9]"
-            >
-              <Icon icon="lucide:x" className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2 text-xs font-bold">
-            <span className="rounded-full bg-[#f2fbf9] px-3 py-1 text-text">
-              Difficoltà: {difficulty}
-            </span>
-            <span className="rounded-full bg-[#f2fbf9] px-3 py-1 text-text">
-              {stops.length} tappe · {totalMinutes} min
-            </span>
-            <span className="rounded-full bg-alert px-3 py-1 text-text">
-              Finale:{" "}
-              {FINALE_OPTIONS.find((f) => f.id === finale)?.label ?? "—"}
-            </span>
-          </div>
-
-          <ol className="flex max-h-60 flex-col gap-2 overflow-y-auto pr-1">
-            {stops.map((s, idx) => (
-              <li
-                key={s.id}
-                className="flex items-center gap-3 rounded-2xl bg-[#f4faf9] px-3.5 py-2.5"
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary font-title text-xs font-bold text-white">
-                  {idx + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold text-text">
-                    {s.name}
-                  </p>
-                  <p className="text-xs text-text-darker">{s.challenge}</p>
-                </div>
-              </li>
+          <div className="flex rounded-full bg-white p-1 shadow-soft">
+            {(
+              [
+                ["info", "Percorso"],
+                ["stops", `Tappe (${draft.stops.length})`],
+                ["finale", "Sfida finale"],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-full py-2 font-title font-semibold ${tab === k ? "bg-secondary text-white" : "text-text-darker"}`}>
+                {l}
+              </button>
             ))}
-          </ol>
+          </div>
 
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => setPreviewOpen(false)}
-            className="py-2.5! text-sm!"
-          >
-            Chiudi anteprima
-          </Button>
+          {tab === "info" && (
+            <Card className="flex flex-col gap-3">
+              <Field label="Titolo">
+                <input className={inputCls} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+              </Field>
+              <Field label="Descrizione">
+                <textarea className={inputCls} rows={4} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
+              </Field>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Zona">
+                  <input className={inputCls} value={draft.area} onChange={(e) => set({ area: e.target.value })} placeholder="Bari Vecchia" />
+                </Field>
+                <Field label="Difficoltà">
+                  <select className={inputCls} value={draft.difficulty} onChange={(e) => set({ difficulty: e.target.value as EnteRouteDraft["difficulty"] })}>
+                    <option value="facile">Facile</option>
+                    <option value="media">Media</option>
+                    <option value="difficile">Difficile</option>
+                  </select>
+                </Field>
+                <Field label="Durata (min)">
+                  <input type="number" min={10} max={600} className={inputCls} value={draft.durationMinutes} onChange={(e) => set({ durationMinutes: Number(e.target.value) })} />
+                </Field>
+              </div>
+              <Field label="Immagine di copertina">
+                <MediaInput value={draft.imageUrl} onChange={(u) => set({ imageUrl: u })} />
+              </Field>
+            </Card>
+          )}
+
+          {tab === "stops" && (
+            <>
+              <Card className="flex flex-col gap-2">
+                {draft.stops.map((s, i) => (
+                  <div key={i} className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${i === sel ? "bg-secondary/10" : ""}`}>
+                    <button onClick={() => setSel(i)} className="flex flex-1 items-center gap-3 text-left">
+                      <span className="grid size-8 place-items-center rounded-full font-title font-bold text-white" style={{ background: COLOR_HEX[s.color] }}>
+                        {s.order}
+                      </span>
+                      <span className="font-bold">{s.name}</span>
+                      <span className="text-xs text-text-darker">{s.challenges.length} sfide</span>
+                    </button>
+                    <button onClick={() => move(i, -1)} aria-label="Su" disabled={i === 0} className="disabled:opacity-30">
+                      <Icon icon="lucide:arrow-up" />
+                    </button>
+                    <button onClick={() => move(i, 1)} aria-label="Giù" disabled={i === draft.stops.length - 1} className="disabled:opacity-30">
+                      <Icon icon="lucide:arrow-down" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        set({ stops: renumber(draft.stops.filter((_, j) => j !== i)) });
+                        setSel(Math.max(0, i - 1));
+                      }}
+                      aria-label="Elimina tappa"
+                      className="text-[#d94848]"
+                    >
+                      <Icon icon="lucide:trash-2" />
+                    </button>
+                  </div>
+                ))}
+                <SmallButton variant="secondary" onClick={() => addStop()}>
+                  <Icon icon="lucide:plus" /> Aggiungi tappa (o clicca sulla mappa)
+                </SmallButton>
+              </Card>
+
+              {stop && (
+                <Card className="flex flex-col gap-3">
+                  <h2 className="font-title text-xl">Tappa {stop.order}</h2>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Nome">
+                      <input className={inputCls} value={stop.name} onChange={(e) => setStop({ name: e.target.value })} />
+                    </Field>
+                    <Field label="Nome breve (mappa)">
+                      <input className={inputCls} maxLength={20} value={stop.shortName} onChange={(e) => setStop({ shortName: e.target.value })} />
+                    </Field>
+                    <Field label="Monumento (illustrazione)">
+                      <select className={inputCls} value={stop.landmarkType} onChange={(e) => setStop({ landmarkType: e.target.value as LandmarkType })}>
+                        {LANDMARKS.map((l) => (
+                          <option key={l.v} value={l.v}>
+                            {l.l}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Colore">
+                      <div className="flex gap-2">
+                        {COLORS.map((c) => (
+                          <button key={c} onClick={() => setStop({ color: c })} aria-label={c} className={`size-8 rounded-full ${stop.color === c ? "ring-4 ring-secondary/40" : ""}`} style={{ background: COLOR_HEX[c] }} />
+                        ))}
+                      </div>
+                    </Field>
+                  </div>
+                  <p className="text-xs font-bold text-text-darker">
+                    Posizione: {stop.lat.toFixed(5)}, {stop.lng.toFixed(5)} · clicca sulla mappa per spostarla (raggio di arrivo 20 m)
+                  </p>
+                  <Field label="Foto della tappa">
+                    <MediaInput value={stop.imageUrl} onChange={(u) => setStop({ imageUrl: u })} />
+                  </Field>
+                  <Field label="Titolo della storia">
+                    <input className={inputCls} value={stop.story.title} onChange={(e) => setStop({ story: { ...stop.story, title: e.target.value } })} />
+                  </Field>
+                  <Field label="Storia">
+                    <textarea className={inputCls} rows={5} value={stop.story.text} onChange={(e) => setStop({ story: { ...stop.story, text: e.target.value } })} />
+                  </Field>
+                  <Field label="Lo sapevi? (facoltativo)">
+                    <input className={inputCls} value={stop.story.funFact ?? ""} onChange={(e) => setStop({ story: { ...stop.story, funFact: e.target.value || undefined } })} />
+                  </Field>
+                  <Field label="Audio della storia (facoltativo)">
+                    <MediaInput accept="audio/*" value={stop.story.audioUrl} onChange={(u) => setStop({ story: { ...stop.story, audioUrl: u } })} />
+                  </Field>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Carta: titolo">
+                      <input className={inputCls} value={stop.card.title} onChange={(e) => setStop({ card: { ...stop.card, title: e.target.value } })} />
+                    </Field>
+                    <Field label="Carta: anno" hint="Serve per il forziere">
+                      <input className={inputCls} value={stop.card.year ?? ""} onChange={(e) => setStop({ card: { ...stop.card, year: e.target.value } })} placeholder="1087" />
+                    </Field>
+                    <Field label="Punti arrivo">
+                      <input type="number" min={0} max={500} className={inputCls} value={stop.arrivalPoints} onChange={(e) => setStop({ arrivalPoints: Number(e.target.value) })} />
+                    </Field>
+                  </div>
+                  <h3 className="mt-2 font-title text-lg">Sfide</h3>
+                  {stop.challenges.map((c, i) => (
+                    <ChallengeEditor
+                      key={i}
+                      value={c}
+                      onChange={(nc) => setStop({ challenges: stop.challenges.map((x, j) => (j === i ? nc : x)) })}
+                      onRemove={() => setStop({ challenges: stop.challenges.filter((_, j) => j !== i) })}
+                    />
+                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    {CHALLENGE_TYPES.map((t) => (
+                      <SmallButton key={t.type} variant="secondary" onClick={() => setStop({ challenges: [...stop.challenges, newChallenge(t.type)] })}>
+                        <Icon icon={t.icon} /> {t.label}
+                      </SmallButton>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </>
+          )}
+
+          {tab === "finale" && (
+            <Card className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                {FINALES.map((f) => (
+                  <button key={f.v} onClick={() => set({ finale: { ...draft.finale, type: f.v } })} className={`rounded-2xl border-2 p-3 text-left ${draft.finale.type === f.v ? "border-secondary bg-secondary/10" : "border-slate-100"}`}>
+                    <p className="font-title text-lg">{f.l}</p>
+                    <p className="text-xs text-text-darker">{f.d}</p>
+                  </button>
+                ))}
+              </div>
+              <Field label="Punti della sfida finale">
+                <input type="number" min={0} max={1000} className={`${inputCls} w-32`} value={draft.finale.points} onChange={(e) => set({ finale: { ...draft.finale, points: Number(e.target.value) } })} />
+              </Field>
+              {(draft.finale.type === "boss" || draft.finale.type === "chest_boss") && (
+                <>
+                  <Field label="Nome del guardiano">
+                    <input className={inputCls} value={draft.finale.bossName ?? ""} onChange={(e) => set({ finale: { ...draft.finale, bossName: e.target.value } })} placeholder="Il Guardiano del Porto" />
+                  </Field>
+                  {(draft.finale.bossQuestions ?? []).map((q, qi) => {
+                    const qs = draft.finale.bossQuestions ?? [];
+                    const setQ = (patch: Partial<typeof q>) => set({ finale: { ...draft.finale, bossQuestions: qs.map((x, j) => (j === qi ? { ...x, ...patch } : x)) } });
+                    return (
+                      <div key={qi} className="rounded-2xl border-2 border-slate-100 p-3">
+                        <div className="mb-2 flex items-center gap-2">
+                          <input className={inputCls} value={q.question} placeholder={`Domanda ${qi + 1}`} onChange={(e) => setQ({ question: e.target.value })} />
+                          <button onClick={() => set({ finale: { ...draft.finale, bossQuestions: qs.filter((_, j) => j !== qi) } })} aria-label="Rimuovi domanda" className="text-[#d94848]">
+                            <Icon icon="lucide:trash-2" />
+                          </button>
+                        </div>
+                        {q.options.map((o, oi) => (
+                          <div key={o.id} className="mb-1.5 flex items-center gap-2">
+                            <input type="radio" name={`boss-${qi}`} checked={q.correctOptionId === o.id} onChange={() => setQ({ correctOptionId: o.id })} />
+                            <input className={inputCls} value={o.label} placeholder={`Risposta ${String.fromCharCode(65 + oi)}`} onChange={(e) => setQ({ options: q.options.map((x) => (x.id === o.id ? { ...x, label: e.target.value } : x)) })} />
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                  <SmallButton
+                    variant="secondary"
+                    onClick={() => {
+                      const r = () => Math.random().toString(36).slice(2, 8);
+                      set({ finale: { ...draft.finale, bossQuestions: [...(draft.finale.bossQuestions ?? []), { question: "", options: [0, 1, 2].map(() => ({ id: r(), label: "" })), correctOptionId: "" }] } });
+                    }}
+                  >
+                    <Icon icon="lucide:plus" /> Aggiungi domanda
+                  </SmallButton>
+                </>
+              )}
+            </Card>
+          )}
         </div>
-      </Modal>
+
+        <div className="sticky top-8 h-[calc(100dvh-8rem)] overflow-hidden rounded-3xl shadow-soft">
+          <MapGL
+            initialViewState={{ longitude: center?.lng ?? 16.8719, latitude: center?.lat ?? 41.1285, zoom: 15 }}
+            style={{ width: "100%", height: "100%" }}
+            mapStyle={MAP_STYLE_URL}
+            cursor="crosshair"
+            onClick={(e) => {
+              if (stop && tab === "stops") setStop({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+              else addStop(e.lngLat.lat, e.lngLat.lng);
+            }}
+          >
+            <Source id="draft-line" type="geojson" data={line}>
+              <Layer id="draft-line-layer" type="line" paint={{ "line-color": "#22b8a5", "line-width": 4, "line-dasharray": [0.4, 1.8] }} />
+            </Source>
+            {draft.stops.map((s, i) => (
+              <Marker
+                key={i}
+                longitude={s.lng}
+                latitude={s.lat}
+                draggable
+                onDragEnd={(e) => set({ stops: draft.stops.map((x, j) => (j === i ? { ...x, lat: e.lngLat.lat, lng: e.lngLat.lng } : x)) })}
+                onClick={(e) => {
+                  e.originalEvent.stopPropagation();
+                  setSel(i);
+                  setTab("stops");
+                }}
+              >
+                <span className={`grid size-9 place-items-center rounded-full border-[3px] border-white font-title font-bold text-white shadow-soft ${i === sel ? "scale-125" : ""}`} style={{ background: COLOR_HEX[s.color] }}>
+                  {s.order}
+                </span>
+              </Marker>
+            ))}
+          </MapGL>
+        </div>
+      </div>
     </div>
   );
 }

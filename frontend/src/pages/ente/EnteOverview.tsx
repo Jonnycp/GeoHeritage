@@ -1,19 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
+import type { EnteDashboard } from "@geoheritage/types";
 import Button from "../../components/ui/Button";
 import ProgressBar from "../../components/ui/ProgressBar";
 import EnteHeader from "../../components/ente/EnteHeader";
-import {
-  ENTE_KPIS,
-  ENTE_LEADERBOARD,
-  ENTE_PROFILE,
-  ENTE_ROUTES_SUMMARY,
-  WEEKLY_PLAYS,
-  formatNumberIt,
-} from "../../data/ente";
+import { ENTE_PROFILE, formatNumberIt } from "../../data/ente";
+import { enteRepository } from "../../composition";
+import { errorMessage } from "../../components/ui/errorMessage";
 
-function WeeklyLineChart() {
+function WeeklyLineChart({ data }: { data: EnteDashboard["playsLast7Days"] }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const chart = useMemo(() => {
@@ -24,10 +20,10 @@ function WeeklyLineChart() {
     const padBottom = 26;
     const usableW = width - padX * 2;
     const usableH = height - padTop - padBottom;
-    const maxVal = 200;
+    const maxVal = Math.max(1, ...data.map((item) => item.plays));
 
-    const points = WEEKLY_PLAYS.map((item, idx) => {
-      const x = padX + (idx / (WEEKLY_PLAYS.length - 1)) * usableW;
+    const points = data.map((item, idx) => {
+      const x = padX + (idx / Math.max(data.length - 1, 1)) * usableW;
       const y = padTop + usableH - (item.plays / maxVal) * usableH;
       return { ...item, x, y };
     });
@@ -41,7 +37,7 @@ function WeeklyLineChart() {
     const gridLines = [0, 0.33, 0.66, 1].map((t) => padTop + usableH * t);
 
     return { width, height, padBottom, points, linePath, areaPath, gridLines };
-  }, []);
+  }, [data]);
 
   return (
     <div className="relative w-full">
@@ -140,6 +136,72 @@ function WeeklyLineChart() {
 
 export default function EnteOverview() {
   const navigate = useNavigate();
+  const [dashboard, setDashboard] = useState<EnteDashboard | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    enteRepository.dashboard().then(
+      (data) => {
+        if (active) setDashboard(data);
+      },
+      (requestError: unknown) => {
+        if (active) setError(errorMessage(requestError));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const kpis = dashboard
+    ? [
+        {
+          id: "players",
+          label: "Giocatori oggi",
+          value: formatNumberIt(dashboard.playersToday),
+          badge: `${dashboard.playersTodayDelta > 0 ? "+" : ""}${dashboard.playersTodayDelta}%`,
+          icon: "lucide:users",
+          iconBg: "bg-[#e1f5f1]",
+          iconColor: "text-secondary-darker",
+          badgeBg: "bg-[#e1f7e4]",
+          badgeColor: "text-[#248a4d]",
+        },
+        {
+          id: "completed",
+          label: "Percorsi completati",
+          value: formatNumberIt(dashboard.routesCompleted),
+          badge: `${dashboard.routesCompletedDelta > 0 ? "+" : ""}${dashboard.routesCompletedDelta}%`,
+          icon: "lucide:flag",
+          iconBg: "bg-[#ffe9dc]",
+          iconColor: "text-primary-darker",
+          badgeBg: "bg-[#e1f7e4]",
+          badgeColor: "text-[#248a4d]",
+        },
+        {
+          id: "points",
+          label: "Punti medi",
+          value: formatNumberIt(dashboard.avgPoints),
+          badge: `${dashboard.avgPointsDelta > 0 ? "+" : ""}${dashboard.avgPointsDelta}%`,
+          icon: "lucide:star",
+          iconBg: "bg-[#fff3cf]",
+          iconColor: "text-[#c79500]",
+          badgeBg: "bg-[#e1f7e4]",
+          badgeColor: "text-[#248a4d]",
+        },
+        {
+          id: "rating",
+          label: "Valutazione",
+          value: dashboard.rating.toFixed(1).replace(".", ","),
+          badge: `${dashboard.ratingsCount} voti`,
+          icon: "lucide:star",
+          iconBg: "bg-[#ffe6e6]",
+          iconColor: "text-[#d9534f]",
+          badgeBg: "bg-[#e1f5f1]",
+          badgeColor: "text-secondary-darker",
+        },
+      ]
+    : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -159,12 +221,23 @@ export default function EnteOverview() {
         }
       />
 
+      {error && (
+        <p role="alert" className="rounded-2xl bg-[#feeceb] p-4 text-sm font-bold text-[#b42318]">
+          {error}
+        </p>
+      )}
+      {!dashboard && !error && (
+        <p role="status" className="text-sm font-bold text-text-darker">
+          Caricamento panoramica…
+        </p>
+      )}
+
       {/* Riga KPI */}
       <section
         aria-label="Indicatori principali"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {ENTE_KPIS.map((kpi) => (
+        {kpis.map((kpi) => (
           <article
             key={kpi.id}
             className="rounded-3xl border border-[#e6f0ee] bg-white p-4 shadow-soft"
@@ -200,7 +273,7 @@ export default function EnteOverview() {
           <h2 className="mb-3 font-title text-lg font-bold text-text">
             Giocate negli ultimi 7 giorni
           </h2>
-          <WeeklyLineChart />
+          {dashboard && <WeeklyLineChart data={dashboard.playsLast7Days} />}
         </article>
 
         <article className="rounded-3xl border border-[#e6f0ee] bg-white p-5 shadow-soft">
@@ -215,26 +288,26 @@ export default function EnteOverview() {
           </div>
 
           <ul className="flex flex-col gap-2">
-            {ENTE_LEADERBOARD.map((player) => (
+            {(dashboard?.leaderboard ?? []).map((player, index) => (
               <li
-                key={player.rank}
+                key={`${player.nickname}-${index}`}
                 className={`flex items-center justify-between rounded-2xl px-3 py-2 ${
-                  player.highlighted
+                  index === 0
                     ? "border border-[#f5dfa1] bg-[#fff5d6]"
                     : "bg-[#f5faf9]"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <span className="w-4 text-sm font-extrabold text-text-darker">
-                    {player.rank}
+                    {index + 1}
                   </span>
                   <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full font-title text-xs font-bold text-white ${player.avatarBg}`}
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary font-title text-xs font-bold text-white"
                   >
-                    {player.initial}
+                    {player.nickname.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="text-sm font-bold text-text">
-                    {player.name}
+                    {player.nickname}
                   </span>
                 </div>
                 <span className="text-sm font-extrabold text-text">
@@ -272,7 +345,7 @@ export default function EnteOverview() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f0f6f4]">
-              {ENTE_ROUTES_SUMMARY.map((route) => (
+              {(dashboard?.routes ?? []).map((route) => (
                 <tr
                   key={route.id}
                   onClick={() => navigate(`/ente/percorsi/${route.id}`)}
@@ -280,9 +353,7 @@ export default function EnteOverview() {
                 >
                   <td className="py-2.5 pr-4">
                     <div className="flex items-center gap-3">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${route.iconBg} ${route.iconColor}`}
-                      >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f5ebd2] text-[#c49746]">
                         <Icon icon="lucide:package" className="h-5 w-5" />
                       </span>
                       <span className="text-sm font-extrabold text-text">
@@ -293,33 +364,27 @@ export default function EnteOverview() {
                   <td className="py-2.5 pr-4">
                     <span
                       className={`inline-block rounded-full px-3 py-1 text-xs font-extrabold ${
-                        route.status === "Pubblicato"
+                        route.status === "published"
                           ? "bg-[#e1f7e4] text-[#248a4d]"
                           : "bg-alert text-[#a57b00]"
                       }`}
                     >
-                      {route.status}
+                      {route.status === "published" ? "Pubblicato" : "Bozza"}
                     </span>
                   </td>
                   <td className="py-2.5 pr-4 text-sm font-extrabold text-text">
-                    {route.plays !== null ? formatNumberIt(route.plays) : "—"}
+                    {formatNumberIt(route.plays)}
                   </td>
                   <td className="py-2.5 pr-4">
-                    {route.completionRate !== null ? (
-                      <div className="flex max-w-[160px] items-center gap-3">
-                        <ProgressBar
-                          progress={route.completionRate}
-                          className="h-2.5 flex-1"
-                        />
-                        <span className="text-xs font-extrabold text-text-darker">
-                          {route.completionRate}%
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-sm font-bold text-text-darker">
-                        —
+                    <div className="flex max-w-[160px] items-center gap-3">
+                      <ProgressBar
+                        progress={route.completionRate}
+                        className="h-2.5 flex-1"
+                      />
+                      <span className="text-xs font-extrabold text-text-darker">
+                        {route.completionRate}%
                       </span>
-                    )}
+                    </div>
                   </td>
                   <td className="py-2.5 text-sm font-extrabold text-text">
                     {route.rating !== null

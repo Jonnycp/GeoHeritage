@@ -12,6 +12,7 @@ import EnteLayout from "./components/ente/EnteLayout";
 import EnteAuth from "./pages/ente/EnteAuth";
 import EnteOverview from "./pages/ente/EnteOverview";
 import EnteRouteBuilder from "./pages/ente/EnteRouteBuilder";
+import EnteRoutesList from "./pages/ente/EnteRoutesList";
 import EnteQrCodes from "./pages/ente/EnteQrCodes";
 
 
@@ -38,7 +39,7 @@ export const router = createBrowserRouter([
     Component: EnteLayout,
     children: [
       { index: true, Component: EnteOverview },
-      { path: "percorsi", Component: EnteRouteBuilder },
+      { path: "percorsi", Component: EnteRoutesList },
       { path: "percorsi/nuovo", Component: EnteRouteBuilder },
       { path: "percorsi/:id", Component: EnteRouteBuilder },
       { path: "qr", Component: EnteQrCodes },

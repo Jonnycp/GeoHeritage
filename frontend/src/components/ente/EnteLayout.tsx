@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { Icon } from "@iconify/react";
 import Logo from "../brand/Logo";
+import { enteRepository } from "../../composition";
 
 const NAV_ITEMS = [
   { to: "/ente", label: "Panoramica", icon: "lucide:layout-grid", end: true },
@@ -57,7 +58,12 @@ export default function EnteLayout() {
       <div className="mt-6 border-t border-[#e8f2ef] pt-4">
         <NavLink
           to="/ente/login"
-          onClick={() => setMobileMenuOpen(false)}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            void enteRepository
+              .logout()
+              .catch(() => window.alert("Sessione terminata sul dispositivo."));
+          }}
           className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-text-darker transition-colors hover:bg-[#f2faf8] hover:text-text"
         >
           <Icon icon="lucide:log-out" className="h-5 w-5 shrink-0" />

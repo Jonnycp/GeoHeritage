@@ -1,0 +1,36 @@
+# Avvio completo in locale: docker compose up --build  ->  http://localhost:8080
+# Primo avvio: docker compose exec api node dist/scripts/seed.js  (dati demo)
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/geoheritage
+      JWT_SECRET: ${JWT_SECRET:-cambia-questo-segreto-lungo-e-casuale}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8080}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-GeoHeritage <no-reply@geoheritage.local>}
+    volumes:
+      - media:/data/media
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_ALLOW_BROWSER: ${VITE_ALLOW_BROWSER:-false}
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo-data:
+  media:

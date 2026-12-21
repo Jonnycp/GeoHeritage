@@ -6,6 +6,7 @@ import Mascot from "../../components/brand/Mascot";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import OtpField from "../../components/auth/OtpField";
+import { api, enteRepository } from "../../composition";
 
 type AuthTab = "login" | "register";
 
@@ -42,6 +43,7 @@ export default function EnteAuth() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accountStatus, setAccountStatus] = useState<"pending" | "rejected" | null>(null);
   const cooldown = useCooldown();
 
   const loginValid = emailOk(email);
@@ -67,7 +69,7 @@ export default function EnteAuth() {
     setOtp("");
   }
 
-  function handleSendCode(e: React.FormEvent) {
+  async function handleSendCode(e: React.FormEvent) {
     e.preventDefault();
     setEmailTouched(true);
     if (!emailOk(email)) {
@@ -80,26 +82,61 @@ export default function EnteAuth() {
     }
     setLoading(true);
     setError(null);
-    setTimeout(() => {
+    try {
+      await enteRepository.requestOtp(
+        email.trim(),
+        tab === "register" ? {} : undefined,
+      );
       cooldown.start();
       setOtp("");
       setStep("otp");
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Non è stato possibile inviare il codice.",
+      );
+    } finally {
       setLoading(false);
-    }, 250);
+    }
   }
 
-  function handleVerify(code: string) {
+  async function handleVerify(code: string) {
     if (code.length < 6) return;
     setLoading(true);
     setError(null);
-    setTimeout(() => {
-      setLoading(false);
-      if (tab === "register") {
-        setStep("pending");
-      } else {
-        navigate("/ente");
+    try {
+      const ente =
+        tab === "register"
+          ? {
+              name: publicName.trim(),
+              city: city.trim(),
+              address: address.trim(),
+              vatNumber: vatCode.trim(),
+              ...(phone.trim() ? { phone: phone.trim() } : {}),
+              ...(website.trim() ? { website: website.trim() } : {}),
+            }
+          : undefined;
+      const session = await enteRepository.verifyOtp(email.trim(), code, ente);
+      if (session.user.role !== "ente") {
+        throw new Error("Questo account non è un ente.");
       }
-    }, 250);
+      api.setToken(session.token);
+      if (session.user.ente?.status === "approved") {
+        navigate("/ente");
+      } else {
+        setAccountStatus(session.user.ente?.status === "rejected" ? "rejected" : "pending");
+        setStep("pending");
+      }
+    } catch (verifyError) {
+      setError(
+        verifyError instanceof Error
+          ? verifyError.message
+          : "Non è stato possibile verificare il codice.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -238,18 +275,33 @@ export default function EnteAuth() {
                 Richiesta ricevuta!
               </h2>
               <p className="max-w-sm text-sm font-semibold text-text-darker">
-                Stiamo verificando i dati di{" "}
-                <strong className="text-text">
-                  {publicName || "il tuo ente"}
-                </strong>
-                . Ti avviseremo appena l&apos;account sarà approvato.
+                {accountStatus === "rejected"
+                  ? "La richiesta dell'ente non è stata approvata. Contatta il supporto per maggiori informazioni."
+                  : <>Stiamo verificando i dati di{" "}
+                    <strong className="text-text">
+                      {publicName || "il tuo ente"}
+                    </strong>
+                    . Potrai accedere alla dashboard dopo l&apos;approvazione.</>}
               </p>
               <Button
                 type="button"
-                onClick={() => navigate("/ente")}
+                onClick={async () => {
+                  try {
+                    await enteRepository.logout();
+                  } catch (logoutError) {
+                    api.setToken(null);
+                    setError(
+                      logoutError instanceof Error
+                        ? logoutError.message
+                        : "La sessione è stata terminata sul dispositivo.",
+                    );
+                  }
+                  setStep("form");
+                }}
+                variant="secondary"
                 className="mt-2 py-3! text-base!"
               >
-                Vai alla panoramica demo
+                Torna all&apos;accesso
               </Button>
             </div>
           )}

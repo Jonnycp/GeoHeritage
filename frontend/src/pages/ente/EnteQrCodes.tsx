@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { EnteQrCode, EnteQrStats } from "@geoheritage/types";
 import { Icon } from "@iconify/react";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -7,18 +8,16 @@ import EnteHeader from "../../components/ente/EnteHeader";
 import EnteQrVisual, {
   downloadQrAsPng,
 } from "../../components/ente/EnteQrVisual";
-import {
-  DEFAULT_QR_PLACEMENTS,
-  QR_WEEKLY_BARS,
-  formatNumberIt,
-  type QrPlacement,
-} from "../../data/ente";
+import { formatNumberIt } from "../../data/ente";
+import { enteRepository } from "../../composition";
+import { errorMessage } from "../../components/ui/errorMessage";
 
 export default function EnteQrCodes() {
-  const [placements, setPlacements] = useState<QrPlacement[]>(
-    DEFAULT_QR_PLACEMENTS
-  );
-  const [activeId, setActiveId] = useState<string>(DEFAULT_QR_PLACEMENTS[0].id);
+  const [placements, setPlacements] = useState<EnteQrCode[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [stats, setStats] = useState<EnteQrStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -27,23 +26,43 @@ export default function EnteQrCodes() {
   const qrSvgRef = useRef<SVGSVGElement | null>(null);
 
   const activePlacement =
-    placements.find((p) => p.id === activeId) ?? placements[0];
+    placements.find((placement) => placement.id === activeId) ?? placements[0];
 
-  const totalScans = placements.reduce((sum, p) => sum + p.scans, 0);
-  const maxBar = Math.max(...QR_WEEKLY_BARS.map((b) => b.scans));
+  useEffect(() => {
+    let active = true;
+    Promise.all([enteRepository.qrCodes(), enteRepository.qrStats()]).then(
+      ([codes, nextStats]) => {
+        if (!active) return;
+        setPlacements(codes);
+        setActiveId(codes.find((code) => code.isPrimary)?.id ?? codes[0]?.id ?? null);
+        setStats(nextStats);
+      },
+      (requestError: unknown) => {
+        if (active) setError(errorMessage(requestError));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const weeklyScans = stats?.last7Days ?? [];
+  const totalScans = stats?.totalScans ?? 0;
+  const maxBar = Math.max(1, ...weeklyScans.map((bar) => bar.scans));
 
   async function handleCopy() {
+    if (!activePlacement) return;
     try {
       await navigator.clipboard.writeText(activePlacement.code);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+    } catch (copyError) {
+      setError(errorMessage(copyError));
     }
   }
 
   function handleDownloadPng() {
+    if (!activePlacement) return;
     downloadQrAsPng(
       qrSvgRef.current,
       `geoheritage-${activePlacement.code.toLowerCase()}.png`
@@ -54,29 +73,41 @@ export default function EnteQrCodes() {
     window.print();
   }
 
-  function handleCreateCode(e: React.FormEvent) {
+  async function handleCreateCode(e: React.FormEvent) {
     e.preventDefault();
     const title = newTitle.trim();
     const location = newLocation.trim() || "Punto informativo";
     if (!title) return;
-    const slug = title
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 10);
-    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
-    const next: QrPlacement = {
-      id: `${Date.now()}`,
-      title,
-      location,
-      scans: 0,
-      code: `${slug || "ENTE"}-${suffix}`,
-    };
-    setPlacements((prev) => [next, ...prev]);
-    setActiveId(next.id);
-    setNewTitle("");
-    setNewLocation("");
-    setModalOpen(false);
+    setCreating(true);
+    setError(null);
+    try {
+      const next = await enteRepository.createQr(title, location);
+      setPlacements((previous) => [next, ...previous]);
+      setActiveId(next.id);
+      setNewTitle("");
+      setNewLocation("");
+      setModalOpen(false);
+    } catch (createError) {
+      setError(errorMessage(createError));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  if (!activePlacement) {
+    return (
+      <div className="flex flex-col gap-5">
+        <EnteHeader
+          title="Codici QR dell'ente"
+          subtitle="Chi li scansiona entra nel gioco con il tuo ente"
+        />
+        {error ? (
+          <p role="alert" className="rounded-2xl bg-[#feeceb] p-4 font-bold text-[#b42318]">{error}</p>
+        ) : (
+          <p role="status" className="font-bold text-text-darker">Caricamento codici QR…</p>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -97,13 +128,18 @@ export default function EnteQrCodes() {
         }
       />
 
+      {error && (
+        <p role="alert" className="rounded-2xl bg-[#feeceb] p-4 text-sm font-bold text-[#b42318]">
+          {error}
+        </p>
+      )}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.02fr_1.18fr]">
         {/* Card sinistra: Codice principale */}
         <section className="flex flex-col items-center rounded-3xl border border-[#e6f0ee] bg-white p-7 shadow-soft">
           <h2 className="font-title text-lg font-bold text-text">
-            {activePlacement.id === DEFAULT_QR_PLACEMENTS[0].id
+            {activePlacement.isPrimary
               ? "Codice principale"
-              : activePlacement.title}
+              : activePlacement.label}
           </h2>
 
           <div className="mt-5 h-60 w-60 rounded-3xl border-2 border-[#d4e9e4] bg-white p-4">
@@ -166,13 +202,13 @@ export default function EnteQrCodes() {
                 </p>
               </div>
               <div className="rounded-2xl bg-[#ffebe0] p-4">
-                <p className="font-title text-2xl font-bold text-text">936</p>
+                <p className="font-title text-2xl font-bold text-text">{stats?.newPlayers ?? 0}</p>
                 <p className="mt-0.5 text-xs font-semibold text-text-darker">
                   Nuovi giocatori
                 </p>
               </div>
               <div className="rounded-2xl bg-[#fff6dc] p-4">
-                <p className="font-title text-2xl font-bold text-text">74</p>
+                <p className="font-title text-2xl font-bold text-text">{stats?.today ?? 0}</p>
                 <p className="mt-0.5 text-xs font-semibold text-text-darker">
                   Oggi
                 </p>
@@ -185,7 +221,7 @@ export default function EnteQrCodes() {
               role="img"
               aria-label="Scansioni giornaliere dell'ultima settimana"
             >
-              {QR_WEEKLY_BARS.map((bar, idx) => {
+              {weeklyScans.map((bar, idx) => {
                 const heightPct = Math.round((bar.scans / maxBar) * 100);
                 const isHovered = hoveredBar === idx;
                 return (
@@ -203,7 +239,7 @@ export default function EnteQrCodes() {
                     <div
                       style={{ height: `${heightPct}%` }}
                       className={`w-full max-w-[36px] rounded-xl transition-all duration-200 ${
-                        bar.highlight
+                        idx === weeklyScans.length - 1
                           ? "bg-primary hover:bg-primary-darker"
                           : "bg-[#bde4dc] hover:bg-secondary"
                       }`}
@@ -240,10 +276,10 @@ export default function EnteQrCodes() {
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-extrabold text-text">
-                            {item.title}
+                            {item.label}
                           </p>
                           <p className="truncate text-xs font-semibold text-text-darker">
-                            {item.location}
+                            {item.placement}
                           </p>
                         </div>
                       </div>
@@ -306,10 +342,10 @@ export default function EnteQrCodes() {
             </Button>
             <Button
               type="submit"
-              disabled={!newTitle.trim()}
+              disabled={!newTitle.trim() || creating}
               className="py-2.5! text-sm!"
             >
-              Crea codice
+              {creating ? "Creazione…" : "Crea codice"}
             </Button>
           </div>
         </form>

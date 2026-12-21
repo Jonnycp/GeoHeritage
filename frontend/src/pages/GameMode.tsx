@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import MapboxMap, {
+import MapGL, {
   Layer,
   Marker,
   Source,
   type MapRef,
-} from "react-map-gl/mapbox";
+} from "react-map-gl/maplibre";
 import { Icon } from "@iconify/react";
-import "mapbox-gl/dist/mapbox-gl.css";
 import gabbianoOcchiali from "../../assets/mascot/gabbianoOcchiali.svg";
 import Button from "../components/ui/Button";
 import ArrivalScreen from "./ArrivalScreen";
 import { getRouteById } from "../data/routes";
+import { MAP_STYLE_URL } from "../components/map/mapStyle";
 
 interface RouteProgress {
   completedStops: number;
@@ -435,11 +435,10 @@ export default function GameMode() {
         </svg>
       </div>
 
-      {/* Mappa Mapbox a tutto schermo sotto l'header */}
+      {/* Mappa a tutto schermo sotto l'header */}
       <div className="relative flex-1 w-full overflow-hidden">
-        <MapboxMap
+        <MapGL
           ref={mapRef}
-          mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
           initialViewState={{
             longitude: initialCenter.longitude,
             latitude: initialCenter.latitude,
@@ -448,7 +447,7 @@ export default function GameMode() {
           }}
           onLoad={handleMapLoad}
           style={{ width: "100%", height: "100%" }}
-          mapStyle="mapbox://styles/mapbox/streets-v12"
+          mapStyle={MAP_STYLE_URL}
           attributionControl={false}
         >
           {/* Tratto completato (verde pieno) */}
@@ -552,7 +551,7 @@ export default function GameMode() {
               </div>
             </Marker>
           )}
-        </MapboxMap>
+        </MapGL>
 
         {/* Pulsante Indietro flottante in alto a sinistra */}
         <button

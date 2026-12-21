@@ -1,13 +1,13 @@
 import { memo, useMemo, useRef } from "react";
-import MapboxMap, {
+import MapGL, {
   Marker,
   Source,
   Layer,
   GeolocateControl,
   type MapRef,
-} from "react-map-gl/mapbox";
+} from "react-map-gl/maplibre";
 import { Icon } from "@iconify/react";
-import "mapbox-gl/dist/mapbox-gl.css";
+import { MAP_STYLE_URL } from "./mapStyle";
 
 export interface MapStop {
   id: string | number;
@@ -90,9 +90,8 @@ function ExploreMap({
   }
 
   return (
-    <MapboxMap
+    <MapGL
       ref={mapRef}
-      mapboxAccessToken={import.meta.env.VITE_MAPBOX_TOKEN}
       initialViewState={{
         longitude: initialCenter.longitude,
         latitude: initialCenter.latitude,
@@ -106,14 +105,12 @@ function ExploreMap({
         }
       }}
       style={{ width: "100%", height: "100%" }}
-      mapStyle="mapbox://styles/mapbox/streets-v12"
-      attributionControl={false}
+      mapStyle={MAP_STYLE_URL}
     >
       {showGeolocate && (
         <GeolocateControl
           position="top-right"
           trackUserLocation
-          showUserHeading
         />
       )}
 
@@ -173,7 +170,7 @@ function ExploreMap({
           </Marker>
         );
       })}
-    </MapboxMap>
+    </MapGL>
   );
 }
 
