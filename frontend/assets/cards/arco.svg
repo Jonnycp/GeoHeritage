@@ -1,0 +1,15 @@
+<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+          <rect width="96" height="96" fill="#d9f0ea" />
+          <rect x="0" y="70" width="96" height="26" fill="#e6d4b3" />
+          {/* Struttura muraria dell'arco */}
+          <rect x="16" y="25" width="64" height="47" rx="3" fill="#f2ba84" />
+          <rect x="14" y="22" width="68" height="6" rx="2" fill="#d97f5c" />
+          {/* Passaggio ad arco profondo + vicolo luminoso */}
+          <path d="M32 72 L32 49 A16 16 0 0 1 64 49 L64 72 Z" fill="#3b5a6b" />
+          <path d="M39 72 L39 54 A9 9 0 0 1 57 54 L57 72 Z" fill="#fae7be" />
+          {/* Bordo pietra dell'arco */}
+          <path d="M32 72 L32 49 A16 16 0 0 1 64 49 L64 72" fill="none" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="2.5" />
+          {/* Finestre superiori */}
+          <rect x="22" y="34" width="7" height="9" rx="1.5" fill="#6aa599" />
+          <rect x="67" y="34" width="7" height="9" rx="1.5" fill="#6aa599" />
+        </svg>

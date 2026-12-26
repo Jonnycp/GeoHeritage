@@ -1,0 +1,19 @@
+<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+          <rect width="96" height="96" fill="#cdecf7" />
+          <circle cx="72" cy="24" r="8" fill="#f9c835" />
+
+          <rect x="21" y="34" width="12" height="30" fill="#ffffff" />
+          <rect x="21" y="42" width="12" height="6" fill="#ef5b5b" />
+          <rect x="21" y="54" width="12" height="6" fill="#ef5b5b" />
+          <rect x="22" y="28" width="10" height="6" fill="#f9c835" />
+          <polygon points="20,28 27,21 34,28" fill="#ef5b5b" />
+         
+          <rect x="10" y="61" width="32" height="6" rx="2" fill="#c79e6b" />
+          
+          <polygon points="58,36 58,58 72,58" fill="#ffffff" />
+          <line x1="58" y1="34" x2="58" y2="60" stroke="#7c5638" strokeWidth="2" />
+          <path d="M46 60 L78 60 L72 68 L51 68 Z" fill="#e85a50" />
+          
+          <path d="M0 66 Q24 60 48 66 T96 66 L96 96 L0 96 Z" fill="#38a6c9" />
+          <path d="M0 76 Q24 71 48 76 T96 76 L96 96 L0 96 Z" fill="#2286a8" />
+        </svg>
