@@ -2,8 +2,12 @@
   "name": "@geoheritage/types",
   "version": "1.0.0",
   "description": "Types for the GeoHeritage app",
-  "main": "index.ts",
-  "types": "index.ts",
-  "license": "ISC",
-  "type": "module"
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "default": "./index.ts"
+    }
+  }
 }
