@@ -7,13 +7,13 @@
     "types": ["node"],
     "noUncheckedIndexedAccess": true,
     "strict": true,
-    "jsx": "react-jsx",
-      "allowImportingTsExtensions": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-     "noUnusedLocals": true,
+    "noUnusedLocals": true,
     "noUnusedParameters": true
   },
   "include": ["src"]
