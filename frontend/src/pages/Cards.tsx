@@ -133,7 +133,7 @@ export default function Cards() {
               rarestCard && (
                 <div className="rounded-full border-2 border-white/80 p-0.5">
                   <CardIllustration
-                    title={rarestCard.title}
+                    illustrationKind={rarestCard.landmarkType}
                     sizeClass="h-12 w-12"
                   />
                 </div>
@@ -201,7 +201,7 @@ export default function Cards() {
           <div className="text-center">
             <div className="flex justify-center">
               <CardIllustration
-                title={previewCard.title}
+                illustrationKind={previewCard.landmarkType}
                 locked={previewCard.locked}
                 sizeClass="h-32 w-32"
               />

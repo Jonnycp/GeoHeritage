@@ -20,42 +20,23 @@ const SVG_MAP: Record<IllustrationKind, string> = {
   molo: moloSvg,
   teatro: teatroSvg,
   castello: castelloSvg,
-    default: defaultSvg,
+  default: defaultSvg,
 };
 
-const KEYWORD_RULES: Array<{ kind: IllustrationKind; keywords: string[] }> = [
-  { kind: "molo", keywords: ["molo", "mare", "porto", "pesce", "faro"] },
-  { kind: "basilica", keywords: ["basilica", "san nicola", "chiesa"] },
-  { kind: "cattedrale", keywords: ["cattedrale", "duomo", "campanile"] },
-  { kind: "arco", keywords: ["arco", "vicolo", "porta"] },
-  { kind: "piazza", keywords: ["piazza", "mercantile", "palazzo"] },
-  { kind: "focaccia", keywords: ["panificio", "focaccia", "forno", "fiore"] },
-  { kind: "orecchiette", keywords: ["orecchiett", "pasta", "tavola"] },
-  { kind: "teatro", keywords: ["teatro", "petruzzelli"] },
-  { kind: "castello", keywords: ["castello", "torre", "forte"] },
-];
-
-function detectIllustrationKind(title: string): IllustrationKind {
-  const normalized = title.toLowerCase();
-  const match = KEYWORD_RULES.find((rule) =>
-    rule.keywords.some((kw) => normalized.includes(kw))
-  );
-  return match ? match.kind : "default";
-}
 
 interface CardIllustrationProps {
-  title: string;
+  illustrationKind: IllustrationKind;
   locked?: boolean;
   sizeClass?: string;
 }
 
 export default function CardIllustration({
-  title,
+  illustrationKind,
   locked = false,
   sizeClass = "h-24 w-24",
 }: CardIllustrationProps) {
 
-  const svg = SVG_MAP[detectIllustrationKind(title)];
+  const svg = SVG_MAP[illustrationKind];
 
   return (
     <div
@@ -65,7 +46,7 @@ export default function CardIllustration({
     >
       <img
         src={svg}
-        alt={title}
+        alt={illustrationKind}
         loading="lazy"
         className="h-full w-full object-cover"
       />

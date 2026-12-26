@@ -77,7 +77,7 @@ export default function CollectionCardTile({
       {/* Immagine reale dal DB oppure illustrazione SVG a tema */}
       <div className="mt-2">
         <CardIllustration
-          title={card.title}
+          illustrationKind={card.landmarkType}
           locked={card.locked}
           sizeClass="h-24 w-24"
         />
