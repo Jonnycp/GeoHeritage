@@ -30,6 +30,7 @@ const ChallengeSchema = new Schema(
     type: { type: String, enum: CHALLENGE_TYPES, required: true },
     points: { type: Number, required: true, default: 50 },
     mascotHint: { type: String },
+    answerHash: { type: String },
     question: { type: String },
     options: { type: [OptionSchema] },
     correctOptionId: { type: String },
@@ -85,6 +86,7 @@ const BossQuestionSchema = new Schema(
     question: { type: String, required: true },
     options: { type: [OptionSchema], required: true },
     correctOptionId: { type: String, required: true },
+    answerHash: { type: String },
   },
   { _id: false },
 );
