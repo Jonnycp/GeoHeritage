@@ -1,76 +1,12 @@
-export interface LeaderboardPlayer {
-  id: string | number;
-  name: string;
-  avatarColor: string;
-  avatarUrl?: string;
-  weeklyPoints: number;
-  allTimePoints: number;
-  isFriend?: boolean;
-  isCurrentUser?: boolean;
-}
-
-export interface RankedPlayer extends LeaderboardPlayer {
-  rank: number;
-  points: number;
-}
+import { type LeaderboardEntry } from "@geoheritage/types"
+import PodiumAvatar from "./PodiumAvatar";
 
 interface LeaderboardPodiumProps {
-  topThree: RankedPlayer[];
-  onSelectPlayer?: (player: RankedPlayer) => void;
-}
-
-function PodiumAvatar({
-  player,
-  isFirst,
-}: {
-  player: RankedPlayer;
-  isFirst: boolean;
-}) {
-  const initial = player.name.trim().charAt(0).toUpperCase() || "?";
-  const sizeClass = isFirst ? "h-20 w-20 text-3xl" : "h-15 w-15 text-2xl";
-
-  return (
-    <div className="relative flex flex-col items-center">
-      {/* Corona dorata sopra il 1° classificato */}
-      {isFirst && (
-        <svg
-          viewBox="0 0 28 22"
-          aria-hidden="true"
-          className="mb-1 h-5 w-7 drop-shadow-xs"
-        >
-          <path
-            d="M3 18 1.5 5.5 9 11 14 2.5 19 11 26.5 5.5 25 18Z"
-            fill="#f9c835"
-            stroke="#d99316"
-            strokeWidth={1.6}
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
-
-      <div
-        style={{
-          backgroundColor: player.avatarUrl ? undefined : player.avatarColor,
-        }}
-        className={`flex items-center justify-center overflow-hidden rounded-full border-4 border-white font-extrabold text-white shadow-soft ${sizeClass}`}
-      >
-        {player.avatarUrl ? (
-          <img
-            src={player.avatarUrl}
-            alt={player.name}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          initial
-        )}
-      </div>
-    </div>
-  );
+  topThree: LeaderboardEntry[];
 }
 
 export default function LeaderboardPodium({
   topThree,
-  onSelectPlayer,
 }: LeaderboardPodiumProps) {
   const first = topThree[0];
   const second = topThree[1];
@@ -79,7 +15,7 @@ export default function LeaderboardPodium({
   // Ordine visivo del podio: 2° a sinistra, 1° al centro, 3° a destra
   const slots: {
     place: 1 | 2 | 3;
-    player?: RankedPlayer;
+    player?: LeaderboardEntry;
     blockHeightClass: string;
     frontBg: string;
     topBg: string;
@@ -132,16 +68,15 @@ export default function LeaderboardPodium({
             {player ? (
               <button
                 type="button"
-                onClick={() => onSelectPlayer?.(player)}
                 className="mb-2 flex w-full cursor-pointer flex-col items-center px-1 text-center transition-transform active:scale-95"
               >
                 <PodiumAvatar player={player} isFirst={isFirst} />
 
                 <p className="mt-1.5 w-full truncate text-sm font-extrabold leading-tight text-text">
-                  {player.isCurrentUser ? `Tu · ${player.name}` : player.name}
+                  {player.user.nickname}
                 </p>
                 <p className="mt-0.5 text-xs font-extrabold tabular-nums text-secondary-darker">
-                  {player.points.toLocaleString("it-IT")} pt
+                  {player.allTimePoints.toLocaleString("it-IT")} pt
                 </p>
               </button>
             ) : (
