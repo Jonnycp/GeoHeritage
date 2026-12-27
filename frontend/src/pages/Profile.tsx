@@ -10,7 +10,7 @@ import Button from "../components/ui/Button";
 import gabbianoFelice from "../../assets/mascot/gabbianoFelice.svg";
 import { Icon } from "@iconify/react";
 import ProgressBar from "../components/ui/ProgressBar";
-import Modal from "../components/ui/Modal";
+import Modal from "../components/layout/Modal";
 
 export interface FriendPreviewAvatar {
   id: string | number;

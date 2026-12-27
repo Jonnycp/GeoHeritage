@@ -7,7 +7,7 @@ import QrScanner from "../components/auth/QrScanner";
 import LoginModalContent from "../components/auth/LoginModalContent";
 import { Icon } from "@iconify/react";
 import clouds from "../../assets/clouds.svg";
-import Modal from "../components/ui/Modal";
+import Modal from "../components/layout/Modal";
 import { useNavigate } from "react-router";
 
 const AccessoQR = () => {
