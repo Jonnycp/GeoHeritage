@@ -1,3 +1,5 @@
+import type { PublicUser } from "./user";
+
 export interface CollectedCard {
   id: string;
   routeId: string;
@@ -22,3 +24,11 @@ export type IllustrationKind =
   | "teatro"
   | "castello"
   | "default";
+
+export interface LeaderboardEntry {
+  rank: number;
+  user: PublicUser;
+  weeklyPoints: number;
+  allTimePoints: number;
+  isFriend: boolean;
+}
