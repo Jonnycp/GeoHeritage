@@ -4,6 +4,9 @@ import type {
   EnteChallengeDraft,
   EnteDashboard,
   EnteFinaleDraft,
+  EnteLookup,
+  EnteQrCode,
+  EnteQrStats,
   EnteRouteDraft,
   EnteRouteRow,
   EnteStopDraft,
@@ -13,6 +16,7 @@ import type {
 } from "@geoheritage/types";
 import { Types } from "mongoose";
 import { RouteModel } from "../data/models/Route.ts";
+import { QrCodeModel, QrScanModel } from "../data/models/Qr.ts";
 import { RunModel } from "../data/models/Run.ts";
 import { UserModel } from "../data/models/User.ts";
 import { parseEnteRouteDraft } from "../api/enteSchemas.ts";
@@ -30,6 +34,11 @@ interface DailyCompletions {
   _id: string;
   completed: number;
   averagePoints: number;
+}
+
+interface DailyScans {
+  _id: string;
+  scans: number;
 }
 
 function utcDayStart(date: Date): Date {
@@ -134,6 +143,28 @@ function toRouteRow(route: RouteDocument): EnteRouteRow {
     completionRate: route.plays === 0 ? 0 : Math.round((route.completions / route.plays) * 100),
     rating: route.ratingsCount === 0 ? null : route.ratingSum / route.ratingsCount,
     updatedAt: route.updatedAt.toISOString(),
+  };
+}
+
+function toQrCode(qr: {
+  _id: Types.ObjectId;
+  code: string;
+  label: string;
+  placement: string;
+  scans: number;
+  isPrimary: boolean;
+  createdAt: Date;
+}): EnteQrCode {
+  const appUrl = process.env.PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
+  return {
+    id: qr._id.toString(),
+    code: qr.code,
+    label: qr.label,
+    placement: qr.placement,
+    scans: qr.scans,
+    isPrimary: qr.isPrimary,
+    url: `${appUrl}/join/${encodeURIComponent(qr.code)}`,
+    createdAt: qr.createdAt.toISOString(),
   };
 }
 
@@ -372,6 +403,113 @@ export const EnteService = {
   async routes(enteId: Types.ObjectId): Promise<EnteRouteRow[]> {
     const routes = await RouteModel.find({ enteId }).sort({ updatedAt: -1 }).exec();
     return routes.map(toRouteRow);
+  },
+
+  async qrCodes(enteId: Types.ObjectId): Promise<EnteQrCode[]> {
+    const codes = await QrCodeModel.find({ enteId }).sort({ createdAt: -1 }).exec();
+    return codes.map(toQrCode);
+  },
+
+  async createQrCode(
+    enteId: Types.ObjectId,
+    input: { label: string; placement: string },
+  ): Promise<EnteQrCode> {
+    const hasPrimary = await QrCodeModel.exists({ enteId, isPrimary: true });
+    const qr = await QrCodeModel.create({
+      enteId,
+      code: randomBytes(6).toString("hex").toUpperCase(),
+      label: input.label.trim(),
+      placement: input.placement.trim(),
+      isPrimary: !hasPrimary,
+    });
+    return toQrCode(qr);
+  },
+
+  async updateQrCode(
+    enteId: Types.ObjectId,
+    qrId: string,
+    patch: { label?: string; placement?: string; isPrimary?: boolean },
+  ): Promise<EnteQrCode> {
+    if (!Types.ObjectId.isValid(qrId)) throw notFound("Codice QR");
+    const filter = { _id: new Types.ObjectId(qrId), enteId };
+    if (patch.isPrimary && !(await QrCodeModel.exists(filter))) throw notFound("Codice QR");
+    if (patch.isPrimary) await QrCodeModel.updateMany({ enteId }, { $set: { isPrimary: false } });
+    const qr = await QrCodeModel.findOneAndUpdate(
+      filter,
+      {
+        $set: {
+          ...(patch.label !== undefined ? { label: patch.label.trim() } : {}),
+          ...(patch.placement !== undefined ? { placement: patch.placement.trim() } : {}),
+          ...(patch.isPrimary !== undefined ? { isPrimary: patch.isPrimary } : {}),
+        },
+      },
+      { new: true, runValidators: true },
+    ).exec();
+    if (!qr) throw notFound("Codice QR");
+    return toQrCode(qr);
+  },
+
+  async deleteQrCode(enteId: Types.ObjectId, qrId: string): Promise<void> {
+    if (!Types.ObjectId.isValid(qrId)) throw notFound("Codice QR");
+    const qr = await QrCodeModel.findOneAndDelete({ _id: new Types.ObjectId(qrId), enteId }).exec();
+    if (!qr) throw notFound("Codice QR");
+    if (qr.isPrimary) {
+      const next = await QrCodeModel.findOne({ enteId }).sort({ createdAt: 1 }).exec();
+      if (next) await QrCodeModel.updateOne({ _id: next._id }, { $set: { isPrimary: true } });
+    }
+  },
+
+  async qrStats(enteId: Types.ObjectId): Promise<EnteQrStats> {
+    const qrIds = (await QrCodeModel.find({ enteId }).select("_id").lean().exec()).map((qr) => qr._id);
+    const today = utcDayStart(new Date());
+    const weekStart = new Date(today);
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    const [totalScans, todayScans, newPlayers, scanDays] = await Promise.all([
+      QrScanModel.countDocuments({ enteId }),
+      QrScanModel.countDocuments({ enteId, createdAt: { $gte: today } }),
+      UserModel.countDocuments({ role: "player", homeEnteId: enteId, homeQrCodeId: { $in: qrIds } }),
+      QrScanModel.aggregate<DailyScans>([
+        { $match: { enteId, createdAt: { $gte: weekStart } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+            scans: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+    const scansByDay = new Map(scanDays.map((day) => [day._id, day.scans]));
+    const last7Days: EnteQrStats["last7Days"] = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const date = new Date(today);
+      date.setUTCDate(date.getUTCDate() - offset);
+      const day = dayKey(date);
+      last7Days.push({ day, scans: scansByDay.get(day) ?? 0 });
+    }
+    return { totalScans, newPlayers, today: todayScans, last7Days };
+  },
+
+  async lookupEnteByQrCode(code: string): Promise<EnteLookup> {
+    const filter = Types.ObjectId.isValid(code)
+      ? { $or: [{ code }, { _id: new Types.ObjectId(code) }] }
+      : { code };
+    const qr = await QrCodeModel.findOneAndUpdate(
+      filter,
+      { $inc: { scans: 1 } },
+      { new: true },
+    ).exec();
+    if (!qr) throw notFound("Codice QR");
+    const user = await UserModel.findById(qr.enteId).select("ente avatarSeed").exec();
+    if (!user?.ente) throw notFound("Ente");
+    await QrScanModel.create({ qrCodeId: qr._id, enteId: qr.enteId });
+    return {
+      id: user._id.toString(),
+      name: user.ente.name,
+      city: user.ente.city,
+      avatarSeed: user.avatarSeed,
+      verified: user.ente.status === "approved",
+      qrCodeId: qr._id.toString(),
+    };
   },
 
   async route(enteId: Types.ObjectId, routeId: string): Promise<EnteRouteDraft> {
