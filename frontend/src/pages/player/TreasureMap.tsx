@@ -8,7 +8,7 @@ import {
 } from "../../data/routes";
 import StopIsland from "../../components/brand/StopIsland";
 import NoRoute from "../../components/route/NoRoute";
-import clouds from "../../assets/clouds.svg";
+import clouds from "../../../assets/clouds.svg";
 import BackButton from "../../components/ui/BackButton";
 import ProgressBar from "../../components/ui/ProgressBar";
 

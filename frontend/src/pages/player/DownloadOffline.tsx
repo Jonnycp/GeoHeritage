@@ -7,7 +7,7 @@ import { getRouteById } from "../../data/routes";
 import BackButton from "../../components/ui/BackButton";
 import ProgressBar from "../../components/ui/ProgressBar";
 import NoRoute from "../../components/route/NoRoute";
-import clouds from "../../assets/clouds.svg";
+import clouds from "../../../assets/clouds.svg";
 
 const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";
 const TOTAL_SIZE_MB = 38;

@@ -6,7 +6,7 @@ import Select from "../../components/ui/Select";
 import QrScanner from "../../components/auth/QrScanner";
 import LoginModalContent from "../../components/auth/LoginModalContent";
 import { Icon } from "@iconify/react";
-import clouds from "../../assets/clouds.svg";
+import clouds from "../../../assets/clouds.svg";
 import Modal from "../../components/layout/Modal";
 import { useNavigate } from "react-router";
 

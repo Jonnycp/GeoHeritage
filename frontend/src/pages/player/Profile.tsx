@@ -4,10 +4,10 @@ import ProfileStatCard from "../../components/profile/ProfileStatCard";
 import ProfileBadgeCard, {
   type UserBadgeItem,
 } from "../../components/profile/ProfileBadgeCard";
-import clouds from "../../assets/clouds.svg";
-import hills from "../../assets/hills.svg";
+import clouds from "../../../assets/clouds.svg";
+import hills from "../../../assets/hills.svg";
 import Button from "../../components/ui/Button";
-import gabbianoFelice from "../../assets/mascot/gabbianoFelice.svg";
+import gabbianoFelice from "../../../assets/mascot/gabbianoFelice.svg";
 import { Icon } from "@iconify/react";
 import ProgressBar from "../../components/ui/ProgressBar";
 import Modal from "../../components/layout/Modal";

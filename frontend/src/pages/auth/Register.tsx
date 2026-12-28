@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
 import Logo from "../../components/brand/Logo";
 import Mascot from "../../components/brand/Mascot";
-import clouds from "../../assets/clouds.svg";
+import clouds from "../../../assets/clouds.svg";
 import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
 
