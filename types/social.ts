@@ -32,3 +32,17 @@ export interface LeaderboardEntry {
   allTimePoints: number;
   isFriend: boolean;
 }
+
+export interface DiaryEntry {
+  id: string;
+  runId: string;
+  routeId: string;
+  routeTitle: string;
+  date: string;
+  status: "completed" | "in_progress";
+  stopsDone: number;
+  stopsTotal: number;
+  durationSeconds?: number;
+  points: number;
+  photos: { id: string; url: string; caption?: string; isFavorite: boolean; isSelfie: boolean }[];
+}
