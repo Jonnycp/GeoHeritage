@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
-import Logo from "../components/brand/Logo";
-import Mascot from "../components/brand/Mascot";
+import Logo from "../../components/brand/Logo";
+import Mascot from "../../components/brand/Mascot";
 import clouds from "../../assets/clouds.svg";
-import Input from "../components/ui/Input";
-import Button from "../components/ui/Button";
+import Input from "../../components/ui/Input";
+import Button from "../../components/ui/Button";
 
 const Register = () => {
   const navigate = useNavigate();

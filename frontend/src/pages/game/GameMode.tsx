@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import MapGL, { Layer, Source, type MapRef } from "react-map-gl/maplibre";
-import { MAP_STYLE_URL } from "../components/map/mapStyle";
+import { MAP_STYLE_URL } from "../../components/map/mapStyle";
 import { Icon } from "@iconify/react";
-import Button from "../components/ui/Button";
+import Button from "../../components/ui/Button";
 import ArrivalScreen from "./ArrivalScreen";
-import { getRouteById } from "../data/routes";
-import Mascot from "../components/brand/Mascot";
-import NoRoute from "../components/route/NoRoute";
-import MapMarker from "../components/map/MapMarker";
-import UserPosition from "../components/map/UserPosition";
-import GeolocalizeButton from "../components/map/GeolocalizeButton";
-import Modal from "../components/layout/Modal";
-import ProgressBar from "../components/ui/ProgressBar";
+import { getRouteById } from "../../data/routes";
+import Mascot from "../../components/brand/Mascot";
+import NoRoute from "../../components/route/NoRoute";
+import MapMarker from "../../components/map/MapMarker";
+import UserPosition from "../../components/map/UserPosition";
+import GeolocalizeButton from "../../components/map/GeolocalizeButton";
+import Modal from "../../components/layout/Modal";
+import ProgressBar from "../../components/ui/ProgressBar";
 
 interface RouteProgress {
   completedStops: number;

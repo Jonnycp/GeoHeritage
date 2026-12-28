@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
-import Button from "../components/ui/Button";
-import ExploreMap from "../components/map/Exploremap";
-import type { MapStop } from "../components/map/MapMarker";
-import { getRouteById, type RouteStop } from "../data/routes";
-import RouteDetailPill from "../components/route/RouteDetailPill";
-import BackButton from "../components/ui/BackButton";
-import NoRoute from "../components/route/NoRoute";
+import Button from "../../components/ui/Button";
+import ExploreMap from "../../components/map/Exploremap";
+import type { MapStop } from "../../components/map/MapMarker";
+import { getRouteById, type RouteStop } from "../../data/routes";
+import RouteDetailPill from "../../components/route/RouteDetailPill";
+import BackButton from "../../components/ui/BackButton";
+import NoRoute from "../../components/route/NoRoute";
 
 //TODO: correggere
 const FAVORITES_STORAGE_KEY = "geoheritage:favorite-routes";

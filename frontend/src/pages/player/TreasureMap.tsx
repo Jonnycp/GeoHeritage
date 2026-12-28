@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
-import Button from "../components/ui/Button";
+import Button from "../../components/ui/Button";
 import {
   getRouteById,
   type RouteStop,
-} from "../data/routes";
-import StopIsland from "../components/brand/StopIsland";
-import NoRoute from "../components/route/NoRoute";
+} from "../../data/routes";
+import StopIsland from "../../components/brand/StopIsland";
+import NoRoute from "../../components/route/NoRoute";
 import clouds from "../../assets/clouds.svg";
-import BackButton from "../components/ui/BackButton";
-import ProgressBar from "../components/ui/ProgressBar";
+import BackButton from "../../components/ui/BackButton";
+import ProgressBar from "../../components/ui/ProgressBar";
 
 interface RouteProgress {
   completedStops: number;

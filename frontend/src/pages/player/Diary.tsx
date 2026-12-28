@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
-import DiaryEntryCard from "../components/social/DiaryEntryCard";
-import DiaryPhotoCard, { type DiaryPhoto } from "../components/social/DiaryPhotoCard";
-import { MOCK_ENTRIES } from "../data/mockDiary";
+import DiaryEntryCard from "../../components/social/DiaryEntryCard";
+import DiaryPhotoCard, { type DiaryPhoto } from "../../components/social/DiaryPhotoCard";
+import { MOCK_ENTRIES } from "../../data/mockDiary";
 import { type DiaryEntry } from "@geoheritage/types";
-import Pills from "../components/ui/Pills";
+import Pills from "../../components/ui/Pills";
 import { Icon } from "@iconify/react";
-import Modal from "../components/layout/Modal";
-import Button from "../components/ui/Button";
-import { formatDiaryDate } from "../utils/formatters";
+import Modal from "../../components/layout/Modal";
+import Button from "../../components/ui/Button";
+import { formatDiaryDate } from "../../utils/formatters";
 
 export default function Diary() {
   const [entries, setEntries] = useState<DiaryEntry[]>(MOCK_ENTRIES);

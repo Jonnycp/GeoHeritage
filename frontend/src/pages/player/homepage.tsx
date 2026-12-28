@@ -1,12 +1,12 @@
 import { useState } from "react";
-import SearchBar from "../components/ui/Searchbar";
-import ProfileBadge from "../components/layout/ProfileBadge";
+import SearchBar from "../../components/ui/Searchbar";
+import ProfileBadge from "../../components/layout/ProfileBadge";
 import gabbiano from "../../assets/mascot/gabbianoFelice.svg";
-import Pills from "../components/ui/Pills";
-import NearbyRoutes from "../components/route/NearbyRoutes";
-import ExploreMap from "../components/map/Exploremap";
-import type { MapStop } from "../components/map/MapMarker";
-import { MOCK_ROUTES } from "../data/routes";
+import Pills from "../../components/ui/Pills";
+import NearbyRoutes from "../../components/route/NearbyRoutes";
+import ExploreMap from "../../components/map/Exploremap";
+import type { MapStop } from "../../components/map/MapMarker";
+import { MOCK_ROUTES } from "../../data/routes";
 import { useNavigate } from "react-router";
 
 const MOCK_STOPS: MapStop[] = MOCK_ROUTES.flatMap((route) =>

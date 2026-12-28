@@ -1,13 +1,13 @@
 import { useState } from "react";
-import Logo from "../components/brand/Logo";
-import Button from "../components/ui/Button";
-import Mascot from "../components/brand/Mascot";
-import Select from "../components/ui/Select";
-import QrScanner from "../components/auth/QrScanner";
-import LoginModalContent from "../components/auth/LoginModalContent";
+import Logo from "../../components/brand/Logo";
+import Button from "../../components/ui/Button";
+import Mascot from "../../components/brand/Mascot";
+import Select from "../../components/ui/Select";
+import QrScanner from "../../components/auth/QrScanner";
+import LoginModalContent from "../../components/auth/LoginModalContent";
 import { Icon } from "@iconify/react";
 import clouds from "../../assets/clouds.svg";
-import Modal from "../components/layout/Modal";
+import Modal from "../../components/layout/Modal";
 import { useNavigate } from "react-router";
 
 const AccessoQR = () => {

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
-import Button from "../components/ui/Button";
-import Mascot from "../components/brand/Mascot";
-import { getRouteById } from "../data/routes";
-import BackButton from "../components/ui/BackButton";
-import ProgressBar from "../components/ui/ProgressBar";
-import NoRoute from "../components/route/NoRoute";
+import Button from "../../components/ui/Button";
+import Mascot from "../../components/brand/Mascot";
+import { getRouteById } from "../../data/routes";
+import BackButton from "../../components/ui/BackButton";
+import ProgressBar from "../../components/ui/ProgressBar";
+import NoRoute from "../../components/route/NoRoute";
 import clouds from "../../assets/clouds.svg";
 
 const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";

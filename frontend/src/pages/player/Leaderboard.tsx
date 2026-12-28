@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import LeaderboardPodium, {
-} from "../components/social/LeaderboardPodium";
-import LeaderboardRow from "../components/social/LeaderboardRow";
-import { MOCK_PLAYERS } from "../data/mockPlayers";
+} from "../../components/social/LeaderboardPodium";
+import LeaderboardRow from "../../components/social/LeaderboardRow";
+import { MOCK_PLAYERS } from "../../data/mockPlayers";
 import type { LeaderboardEntry } from "@geoheritage/types";
-import TabPills from "../components/layout/TabPills";
-import Pills from "../components/ui/Pills";
+import TabPills from "../../components/layout/TabPills";
+import Pills from "../../components/ui/Pills";
 import { Icon } from "@iconify/react";
 
 export type LeaderboardTimeframe = "week" | "all_time";

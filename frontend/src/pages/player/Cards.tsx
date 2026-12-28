@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
-import { MOCK_CARDS, MOCK_ROUTES } from "../data/mockCards";
-import CollectionCardTile from "../components/social/CollectionCardTile";
-import CardIllustration from "../components/social/CardIllustration";
-import ProgressBar from "../components/ui/ProgressBar";
-import StatCard from "../components/social/StatCard";
-import TabPills from "../components/layout/TabPills";
-import Modal from "../components/layout/Modal";
-import Button from "../components/ui/Button";
-import Pills from "../components/ui/Pills";
+import { MOCK_CARDS, MOCK_ROUTES } from "../../data/mockCards";
+import CollectionCardTile from "../../components/social/CollectionCardTile";
+import CardIllustration from "../../components/social/CardIllustration";
+import ProgressBar from "../../components/ui/ProgressBar";
+import StatCard from "../../components/social/StatCard";
+import TabPills from "../../components/layout/TabPills";
+import Modal from "../../components/layout/Modal";
+import Button from "../../components/ui/Button";
+import Pills from "../../components/ui/Pills";
 import type { CollectedCard } from "@geoheritage/types";
 
 export default function Cards() {

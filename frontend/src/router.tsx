@@ -1,17 +1,17 @@
 import { createBrowserRouter } from "react-router";
 import AppLayout from "./components/layout/AppLayout";
 
-import AccessoQR from "./pages/AccessoQR";
-import RegisterPage from "./pages/Register";
-import HomePage from "./pages/homepage";
-import Cards from "./pages/Cards";
-import Diary from "./pages/Diary";
-import Profile from "./pages/Profile";
-import Leaderboard from "./pages/Leaderboard";
-import RouteDetail from "./pages/RouteDetail";
-import DownloadOffline from "./pages/DownloadOffline";
-import TreasureMap from "./pages/TreasureMap";
-import GameMode from "./pages/GameMode";
+import AccessoQR from "./pages/auth/AccessoQR";
+import RegisterPage from "./pages/auth/Register";
+import HomePage from "./pages/player/homepage";
+import Cards from "./pages/player/Cards";
+import Diary from "./pages/player/Diary";
+import Profile from "./pages/player/Profile";
+import Leaderboard from "./pages/player/Leaderboard";
+import RouteDetail from "./pages/player/RouteDetail";
+import DownloadOffline from "./pages/player/DownloadOffline";
+import TreasureMap from "./pages/player/TreasureMap";
+import GameMode from "./pages/game/GameMode";
 
 
 export const router = createBrowserRouter([
