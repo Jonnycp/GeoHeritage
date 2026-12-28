@@ -1,7 +1,7 @@
 import { useState } from "react";
 import SearchBar from "../components/ui/Searchbar";
 import ProfileBadge from "../components/layout/ProfileBadge";
-import profileImg from "../../assets/jo.png";
+import gabbiano from "../../assets/mascot/gabbianoFelice.svg";
 import Pills from "../components/ui/Pills";
 import NearbyRoutes from "../components/route/NearbyRoutes";
 import ExploreMap from "../components/map/Exploremap";
@@ -29,8 +29,8 @@ export default function HomePage() {
         <header className="flex items-center gap-3 px-4 pt-9">
           <SearchBar value={query} onChange={setQuery} />
           <ProfileBadge
-            imageUrl={profileImg}
-            onClick={() => alert("Stai hackerando ancora?")}
+            imageUrl={gabbiano}
+            onClick={() => navigate("/profilo")}
             lvl={2}
           />
         </header>
