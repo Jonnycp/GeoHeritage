@@ -2,59 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import CameraControlsBar from "../ui/CameraControlsBar";
 import Button from "../ui/Button";
+import {
+  cropImageToDataUrl,
+  getCameraErrorMessage,
+  loadImageElement,
+  readFileAsDataUrl,
+  stopMediaStream,
+} from "../../utils/camera";
 
 interface FinalSelfieCameraProps {
   onCapture: (image: string) => void;
   onClose: () => void;
-}
-
-function getCameraErrorMessage(error: unknown): string {
-  const errorName = error instanceof Error ? error.name : "";
-
-  if (errorName === "NotAllowedError" || errorName === "SecurityError") {
-    return "Accesso negato. Consenti la fotocamera per localhost in Chrome e per Google Chrome in Impostazioni di Sistema > Privacy e sicurezza > Fotocamera, poi premi Riprova.";
-  }
-  if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
-    return "Chrome non trova una fotocamera disponibile. Collega o attiva una fotocamera, poi premi Riprova.";
-  }
-  if (errorName === "NotReadableError" || errorName === "AbortError") {
-    return "La fotocamera è occupata o non risponde. Chiudi le altre app che la usano e premi Riprova.";
-  }
-  if (errorName === "OverconstrainedError") {
-    return "La fotocamera non supporta questa configurazione. Prova a cambiare fotocamera.";
-  }
-
-  return "Non riesco ad accedere alla fotocamera. Controlla i permessi e premi Riprova, oppure scegli una foto dalla galleria.";
-}
-
-function createPortraitImage(
-  source: CanvasImageSource,
-  sourceWidth: number,
-  sourceHeight: number
-): string | null {
-  const cropWidth = Math.min(sourceWidth, sourceHeight * 0.75);
-  const cropHeight = cropWidth / 0.75;
-  const sourceX = (sourceWidth - cropWidth) / 2;
-  const sourceY = (sourceHeight - cropHeight) / 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = 480;
-  canvas.height = 640;
-
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-
-  context.drawImage(
-    source,
-    sourceX,
-    sourceY,
-    cropWidth,
-    cropHeight,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
-  return canvas.toDataURL("image/jpeg", 0.85);
 }
 
 export default function FinalSelfieCamera({
@@ -73,7 +31,7 @@ export default function FinalSelfieCamera({
     let cancelled = false;
 
     function stopStream() {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      stopMediaStream(streamRef.current);
       streamRef.current = null;
     }
 
@@ -108,7 +66,7 @@ export default function FinalSelfieCamera({
       }
 
       if (cancelled) {
-        stream.getTracks().forEach((track) => track.stop());
+        stopMediaStream(stream);
         return;
       }
 
@@ -168,11 +126,10 @@ export default function FinalSelfieCamera({
     if (!video || !cameraReady || video.videoWidth === 0) return;
 
     try {
-      const image = createPortraitImage(
-        video,
-        video.videoWidth,
-        video.videoHeight
-      );
+      const image = cropImageToDataUrl(video, video.videoWidth, video.videoHeight, {
+        outputWidth: 480,
+        outputHeight: 640,
+      });
       if (!image) {
         setCameraError("Non riesco a preparare la foto. Riprova.");
         return;
@@ -184,46 +141,29 @@ export default function FinalSelfieCamera({
     }
   }
 
-  function handleGalleryChange(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleGalleryChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        setCameraError("Non riesco a leggere questa foto. Scegline un'altra.");
+    try {
+      const source = await readFileAsDataUrl(file);
+      const image = await loadImageElement(source);
+      const resizedImage = cropImageToDataUrl(
+        image,
+        image.naturalWidth,
+        image.naturalHeight,
+        { outputWidth: 480, outputHeight: 640 },
+      );
+      if (!resizedImage) {
+        setCameraError("Non riesco a preparare la foto. Scegline un'altra.");
         return;
       }
-
-      const source = reader.result;
-      const image = new Image();
-      image.onload = () => {
-        try {
-          const resizedImage = createPortraitImage(
-            image,
-            image.naturalWidth,
-            image.naturalHeight
-          );
-          if (!resizedImage) {
-            setCameraError("Non riesco a preparare la foto. Scegline un'altra.");
-            return;
-          }
-          onCapture(resizedImage);
-        } catch (error) {
-          console.error("Errore caricamento selfie dalla galleria:", error);
-          setCameraError("Non riesco a preparare la foto. Scegline un'altra.");
-        }
-      };
-      image.onerror = () => {
-        setCameraError("Non riesco a leggere questa foto. Scegline un'altra.");
-      };
-      image.src = source;
-    };
-    reader.onerror = () => {
+      onCapture(resizedImage);
+    } catch (error) {
+      console.error("Errore caricamento selfie dalla galleria:", error);
       setCameraError("Non riesco a leggere questa foto. Scegline un'altra.");
-    };
-    reader.readAsDataURL(file);
-    event.target.value = "";
+    }
   }
 
   return (
