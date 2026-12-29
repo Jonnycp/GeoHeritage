@@ -46,3 +46,16 @@ export interface DiaryEntry {
   points: number;
   photos: { id: string; url: string; caption?: string; isFavorite: boolean; isSelfie: boolean }[];
 }
+
+export interface FriendRequest {
+  id: string;
+  from: PublicUser & { points: number };
+  createdAt: string;
+}
+
+export interface Friend extends PublicUser {
+  points: number;
+  isPlaying: boolean;
+  currentRouteName?: string;
+  lastSeenLabel?: string;
+}
