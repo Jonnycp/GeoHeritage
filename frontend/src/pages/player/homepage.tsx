@@ -36,6 +36,7 @@ export default function HomePage() {
             onChange={(e) => setQuery(e.target.value)}
             onClear={() => setQuery("")}
             placeholder="Cerca percorsi vicino a te"
+            className="min-w-0 flex-1"
             icon={<Icon icon="lucide:search" className="h-5 w-5 stroke-[2.2]" />}
           />
           <ProfileBadge

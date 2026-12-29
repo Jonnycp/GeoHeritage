@@ -10,6 +10,7 @@ import MapMarker from "./MapMarker";
 import type { MapStop } from "./MapMarker";
 import GeolocalizeButton from "./GeolocalizeButton";
 import { useGeolocation } from "../../hooks/useGeolocation";
+import UserPosition from "./UserPosition";
 
 interface ExploreMapProps {
   stops: MapStop[];
@@ -85,12 +86,13 @@ function ExploreMap({
       mapStyle={MAP_STYLE_URL}
       attributionControl={false}
     >
-      {showGeolocate && (
-        <GeolocalizeButton
+      {showGeolocate && userCoords && (
+        <><GeolocalizeButton
           mapRef={mapRef}
           userCoords={userCoords}
           className="absolute top-3 right-3"
         />
+        <UserPosition lat={userCoords.lat} lng={userCoords.lng} /></>
       )}
 
       <Source id="route-line" type="geojson" data={routeGeoJson}>
