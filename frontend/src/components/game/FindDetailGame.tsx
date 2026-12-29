@@ -279,7 +279,7 @@ export default function FindDetailGame({
       </header>
 
       <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-6">
-        <div className="pointer-events-none relative aspect-square w-[68vw] max-w-[280px]">
+        <div className="pointer-events-none relative aspect-square w-[68vw] max-w-70">
           <span className="absolute top-0 left-0 h-11 w-11 rounded-tl-[26px] border-t-4 border-l-4 border-white/95 drop-shadow" />
           <span className="absolute top-0 right-0 h-11 w-11 rounded-tr-[26px] border-t-4 border-r-4 border-white/95 drop-shadow" />
           <span className="absolute bottom-0 left-0 h-11 w-11 rounded-bl-[26px] border-b-4 border-l-4 border-white/95 drop-shadow" />
@@ -325,7 +325,7 @@ export default function FindDetailGame({
             <img
               src={capturedImage}
               alt="Foto catturata"
-              className={`aspect-square w-full max-w-[300px] rounded-[28px] border-4 object-cover shadow-2xl transition-colors ${
+              className={`aspect-square w-full max-w-75 rounded-[28px] border-4 object-cover shadow-2xl transition-colors ${
                 comparisonResult
                   ? comparisonResult.matched
                     ? "border-[#2d7a4f]"
@@ -336,7 +336,7 @@ export default function FindDetailGame({
 
             {comparisonResult && (
               <div
-                className={`w-full max-w-[300px] rounded-2xl border-2 px-4 py-3 text-center shadow-soft ${
+                className={`w-full max-w-75 rounded-2xl border-2 px-4 py-3 text-center shadow-soft ${
                   comparisonResult.matched
                     ? "border-[#2d7a4f] bg-[#e6f6ee] text-[#1f5c3a]"
                     : "border-[#e5484d] bg-[#feeceb] text-[#b42318]"
@@ -355,7 +355,7 @@ export default function FindDetailGame({
             )}
 
             {mlError && (
-              <div className="w-full max-w-[300px] rounded-2xl border-2 border-[#e5484d] bg-[#feeceb] px-4 py-3 text-center text-xs font-bold text-[#b42318]">
+              <div className="w-full max-w-75 rounded-2xl border-2 border-[#e5484d] bg-[#feeceb] px-4 py-3 text-center text-xs font-bold text-[#b42318]">
                 {mlError}
               </div>
             )}
