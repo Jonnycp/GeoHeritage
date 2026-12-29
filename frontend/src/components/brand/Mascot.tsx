@@ -8,17 +8,19 @@ const MASCOT_IMAGES = {
 
 const Mascot = ({
   variant = "occhiali",
+  className = "",
   imgClassName = "",
   bubbleClassName = "",
   children,
 }: {
   variant?: keyof typeof MASCOT_IMAGES;
+  className?: string;
   imgClassName?: string;
   bubbleClassName?: string;
   children: React.ReactNode;
 }) => {
   return (
-    <div className="relative flex items-center">
+    <div className={`relative flex items-center ${className}`}>
       <img
         src={MASCOT_IMAGES[variant]}
         alt=""
