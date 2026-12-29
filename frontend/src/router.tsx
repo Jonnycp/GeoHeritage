@@ -12,6 +12,9 @@ import Leaderboard from "./pages/player/Leaderboard";
 import RouteDetail from "./pages/player/RouteDetail";
 import DownloadOffline from "./pages/player/DownloadOffline";
 import TreasureMap from "./pages/player/TreasureMap";
+import Friends from "./pages/player/Friends";
+import Sync from "./pages/player/Sync";
+import Settings from "./pages/player/Settings";
 
 import GameMode from "./pages/game/GameMode";
 import StopPlay from "./pages/game/StopPlay";
@@ -39,8 +42,8 @@ export const router = createBrowserRouter([
   { path: "/percorso/:id/tappa/:stopId", Component: StopPlay },
   { path: "/percorso/:id/finale", Component: FinalChallengeGame },
   { path: "/percorso/:id/riepilogo/:runId", Component: RouteSummary },
+
+  { path: "/friends", Component: Friends },
+  { path: "/sync", Component: Sync },
+  { path: "/settings", Component: Settings }
 ]);
-
-
-
-
