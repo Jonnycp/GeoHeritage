@@ -10,6 +10,8 @@ import MediaInput from "../../components/ente/MediaInput";
 import { MAP_STYLE_URL } from "../../components/map/mapStyle";
 import { errorMessage } from "../../components/ui/errorMessage";
 import { enteRepository } from "../../composition";
+import TabPills from "../../components/layout/TabPills";
+import BackButton from "../../components/ui/BackButton";
 
 const COLORS: StopColor[] = ["secondary", "primary", "yellow", "coral", "navy"];
 const COLOR_HEX: Record<StopColor, string> = { secondary: "#22b8a5", primary: "#ff8a3d", yellow: "#f9c835", coral: "#ff6b6b", navy: "#16384a" };
@@ -145,9 +147,7 @@ export default function EnteRouteEditor() {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex items-center gap-3">
-        <button onClick={() => navigate("/ente/percorsi")} aria-label="Indietro" className="grid size-10 place-items-center rounded-full bg-white shadow-soft">
-          <Icon icon="lucide:chevron-left" />
-        </button>
+        <BackButton />
         <h1 className="flex-1 truncate font-title text-3xl">{draft.title || "Nuovo percorso"}</h1>
         <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${draft.status === "published" ? "bg-[#e1f7e4] text-[#248a4d]" : "bg-alert text-[#a57b00]"}`}>
           {draft.status === "published" ? "Pubblicato" : "Bozza"}
@@ -169,19 +169,17 @@ export default function EnteRouteEditor() {
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
         <div className="flex flex-col gap-4">
-          <div className="flex rounded-full bg-white p-1 shadow-soft">
-            {(
-              [
-                ["info", "Percorso"],
-                ["stops", `Tappe (${draft.stops.length})`],
-                ["finale", "Sfida finale"],
-              ] as const
-            ).map(([k, l]) => (
-              <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-full py-2 font-title font-semibold ${tab === k ? "bg-secondary text-white" : "text-text-darker"}`}>
-                {l}
-              </button>
-            ))}
-          </div>
+         <TabPills
+  variant="white-secondary"
+  activeTab={tab}
+  setActiveTab={setTab}
+  tabs={[
+    { id: "info", label: "Percorso" },
+    { id: "stops", label: `Tappe (${draft.stops.length})` },
+    { id: "finale", label: "Sfida finale" },
+  ]}
+/>
+
 
           {tab === "info" && (
             <Card className="flex flex-col gap-3">
