@@ -1,4 +1,25 @@
-import type { ChallengeDefinition } from "./challenge.ts";
+import type { ChallengeDefinition, FinaleDefinition } from "./challenge.ts";
+
+export type RouteDifficulty = "facile" | "media" | "difficile";
+export type RouteStatus = "draft" | "published";
+
+export type LandmarkType =
+  | "square"
+  | "arch"
+  | "basilica"
+  | "cathedral"
+  | "castle"
+  | "campus";
+
+export type StopColor = "secondary" | "primary" | "yellow" | "coral" | "navy";
+
+export interface StopStory {
+  title: string;
+  text: string;
+  funFact?: string;
+  audioUrl?: string;
+  audioDurationSeconds?: number;
+}
 
 export interface RouteSummary {
   id: string;
@@ -9,7 +30,7 @@ export interface RouteSummary {
   ente: { id: string; name: string; avatarSeed: string };
   durationMinutes: number;
   distanceKm: number;
-  difficulty: "facile" | "media" | "difficile";
+  difficulty: RouteDifficulty;
   rating: number;
   ratingsCount: number;
   plays: number;
@@ -28,23 +49,21 @@ export interface Stop {
   shortName: string;
   lat: number;
   lng: number;
-  color: "secondary" | "primary" | "yellow" | "coral" | "navy";
-  landmarkType:
-    | "square"
-    | "arch"
-    | "basilica"
-    | "cathedral"
-    | "castle"
-    | "campus";
+  color: StopColor;
+  landmarkType: LandmarkType;
   imageUrl?: string;
-  story: {
-    title: string;
-    text: string;
-    funFact?: string;
-    audioUrl?: string;
-    audioDurationSeconds?: number;
-  };
+  story: StopStory;
   challenges: ChallengeDefinition[];
   card: { title: string; imageUrl?: string; year?: string };
-  arrivalPoints: number; //punti archiviando 
+  arrivalPoints: number;
+}
+
+/** Pacchetto culturale scaricabile per il gioco offline. */
+export interface RoutePackage extends Omit<RouteSummary, "stops"> {
+  stops: Stop[];
+  finale: FinaleDefinition;
+  answerSalt: string;
+  mediaUrls: string[];
+  bbox: [number, number, number, number];
+  sizeBytesEstimate: number;
 }
