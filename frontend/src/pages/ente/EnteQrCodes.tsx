@@ -3,7 +3,7 @@ import type { EnteQrCode, EnteQrStats } from "@geoheritage/types";
 import { Icon } from "@iconify/react";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
-import Modal from "../../components/ui/Modal";
+import Modal from "../../components/layout/Modal";
 import EnteHeader from "../../components/ente/EnteHeader";
 import EnteQrVisual, {
   downloadQrAsPng,
@@ -238,7 +238,7 @@ export default function EnteQrCodes() {
                     )}
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className={`w-full max-w-[36px] rounded-xl transition-all duration-200 ${
+                      className={`w-full max-w-9 rounded-xl transition-all duration-200 ${
                         idx === weeklyScans.length - 1
                           ? "bg-primary hover:bg-primary-darker"
                           : "bg-[#bde4dc] hover:bg-secondary"

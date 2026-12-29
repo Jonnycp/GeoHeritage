@@ -64,7 +64,7 @@ export default function EnteRoutesList() {
       )}
       {!!routes?.length && (
         <section className="overflow-x-auto rounded-3xl border border-[#e6f0ee] bg-white p-5 shadow-soft">
-          <table className="w-full min-w-[620px] text-left">
+          <table className="w-full min-w-155 text-left">
             <thead>
               <tr className="border-b border-[#edf4f2] text-xs font-bold text-text-darker">
                 <th className="pb-3">Percorso</th>
