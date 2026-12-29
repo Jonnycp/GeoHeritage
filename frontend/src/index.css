@@ -17,8 +17,10 @@
   --color-paper-border:#D9A85F; 
   --color-paper-text:#6B4A2B;
 
-  --font-title: "Fredoka", system-ui, sans-serif;
-  --font-text: "Nunito", system-ui, sans-serif;
+  --font-title: "Fredoka Variable", "Fredoka", system-ui, sans-serif;
+  --font-text: "Nunito Variable", "Nunito", system-ui, sans-serif;
+  --font-sans: "Nunito Variable", "Nunito", system-ui, sans-serif;
+
 
   --shadow-soft: 0 6px 16px rgb(22 56 74 / 0.14);
   --shadow-glass:
