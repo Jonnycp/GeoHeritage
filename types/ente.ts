@@ -1,5 +1,5 @@
-import type { RouteDifficulty, RouteStatus, Stop } from "./route.ts";
-import type { FinaleDefinition } from "./challenge.ts";
+import type { RouteDifficulty, RouteStatus, Stop } from "./src/route.ts";
+import type { FinaleDefinition } from "./src/challenge.ts";
 
 export interface EnteDashboard {
   playersToday: number;
