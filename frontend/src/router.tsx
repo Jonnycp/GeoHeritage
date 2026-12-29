@@ -24,32 +24,38 @@ import RouteSummary from "./pages/game/RouteSummary";
 import { enteRoutes } from "./enteRouter";
 import NotFound from "./pages/NotFound";
 
+import InstallGate from "./components/layout/InstallGate";
 
 export const router = createBrowserRouter([
   enteRoutes,
-  { path: "/", Component: AccessoQR },
-  { path: "/sign-up", Component: RegisterPage },
   {
-    Component: AppLayout,
+    element: <InstallGate />,
     children: [
-      { path: "home", Component: HomePage },
-      { path: "carte", Component: Cards },
-      { path: "diario", Component: Diary },
-      { path: "classifica", Component: Leaderboard },
-      { path: "profilo", Component: Profile },
+      { path: "/", Component: AccessoQR },
+      { path: "/sign-up", Component: RegisterPage },
+      {
+        Component: AppLayout,
+        children: [
+          { path: "home", Component: HomePage },
+          { path: "carte", Component: Cards },
+          { path: "diario", Component: Diary },
+          { path: "classifica", Component: Leaderboard },
+          { path: "profilo", Component: Profile },
+        ],
+      },
+      { path: "/percorso/:id", Component: RouteDetail },
+      { path: "/percorso/:id/download", Component: DownloadOffline },
+      { path: "/percorso/:id/mappa", Component: TreasureMap },
+      { path: "/percorso/:id/gioca", Component: GameMode },
+      { path: "/percorso/:id/tappa/:stopId", Component: StopPlay },
+      { path: "/percorso/:id/finale", Component: FinalChallengeGame },
+      { path: "/percorso/:id/riepilogo/:runId", Component: RouteSummary },
+
+      { path: "/friends", Component: Friends },
+      { path: "/sync", Component: Sync },
+      { path: "/settings", Component: Settings },
+
+      { path: "*", Component: NotFound },
     ],
   },
-  { path: "/percorso/:id", Component: RouteDetail },
-  { path: "/percorso/:id/download", Component: DownloadOffline },
-  { path: "/percorso/:id/mappa", Component: TreasureMap },
-  { path: "/percorso/:id/gioca", Component: GameMode },
-  { path: "/percorso/:id/tappa/:stopId", Component: StopPlay },
-  { path: "/percorso/:id/finale", Component: FinalChallengeGame },
-  { path: "/percorso/:id/riepilogo/:runId", Component: RouteSummary },
-
-  { path: "/friends", Component: Friends },
-  { path: "/sync", Component: Sync },
-  { path: "/settings", Component: Settings }, 
-
-  { path: "*", Component: NotFound },
 ]);
