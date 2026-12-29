@@ -1,7 +1,6 @@
 import { Types } from "mongoose";
 import { UserModel } from "../models/User.ts";
 
-/** DAO degli utenti: unico punto di accesso alla collezione users. */
 export const UserRepository = {
   findById: (id: string | Types.ObjectId) => UserModel.findById(id),
   findByEmail: (email: string) => UserModel.findOne({ email: email.toLowerCase() }),

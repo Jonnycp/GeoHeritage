@@ -2,7 +2,6 @@ import type { NextFunction, Request, Response } from "express";
 import type { z } from "zod";
 import { badRequest } from "../utils/errors.ts";
 
-/** Sanificazione e validazione degli input con zod (body, query o params). */
 export const validate =
   (schema: z.ZodType, where: "body" | "query" | "params" = "body") =>
   (req: Request, _res: Response, next: NextFunction) => {
@@ -13,7 +12,6 @@ export const validate =
     next();
   };
 
-/** Rimuove chiavi con operatori MongoDB ($, .) per prevenire injection. */
 export function sanitize(req: Request, _res: Response, next: NextFunction) {
   const clean = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(clean);

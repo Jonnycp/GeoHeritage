@@ -1,27 +1,51 @@
-import { Schema, model, Types, type InferSchemaType } from "mongoose";
+import type { RunStatus } from "@geoheritage/types";
+import { model, Schema, Types, type InferSchemaType } from "mongoose";
 
-/** Partita autoritativa di un giocatore su un percorso (id generato dal client). */
+const RUN_STATUSES = ["in_progress", "completed", "abandoned"] as const satisfies readonly RunStatus[];
+
+const LocationSchema = new Schema(
+  {
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    accuracy: { type: Number, required: true },
+    timestamp: { type: Number, required: true },
+  },
+  { _id: false },
+);
+
 const RunSchema = new Schema(
   {
     _id: { type: String, required: true },
     userId: { type: Types.ObjectId, ref: "User", required: true, index: true },
     routeId: { type: Types.ObjectId, ref: "Route", required: true, index: true },
     enteId: { type: Types.ObjectId, ref: "User", index: true },
-    status: { type: String, enum: ["in_progress", "completed", "abandoned"], default: "in_progress" },
+    status: { type: String, enum: RUN_STATUSES, required: true, default: "in_progress" },
     startedAt: { type: Date, required: true },
-    finishedAt: Date,
-    reachedStopIds: [String],
-    completedStopIds: [String],
-    challengeResults: [
-      { _id: false, stopId: String, challengeId: String, points: Number, success: Boolean },
-    ],
-    starsByStopId: { type: Map, of: Number, default: {} },
-    points: { type: Number, default: 0 },
-    livesLeft: { type: Number, default: 3 },
-    rating: Number,
-    flagged: { type: Boolean, default: false },
-    lastEventAt: Date,
-    lastLocation: { _id: false, lat: Number, lng: Number, accuracy: Number, timestamp: Number },
+    finishedAt: { type: Date },
+    reachedStopIds: { type: [String], required: true, default: [] },
+    completedStopIds: { type: [String], required: true, default: [] },
+    challengeResults: {
+      type: [
+        new Schema(
+          {
+            stopId: { type: String, required: true },
+            challengeId: { type: String, required: true },
+            points: { type: Number, required: true },
+            success: { type: Boolean, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      required: true,
+      default: [],
+    },
+    starsByStopId: { type: Map, of: Number, required: true, default: {} },
+    points: { type: Number, required: true, default: 0 },
+    livesLeft: { type: Number, required: true, default: 3 },
+    rating: { type: Number },
+    flagged: { type: Boolean, required: true, default: false },
+    lastEventAt: { type: Date },
+    lastLocation: { type: LocationSchema },
   },
   { timestamps: true },
 );
@@ -29,40 +53,43 @@ const RunSchema = new Schema(
 export type RunDoc = InferSchemaType<typeof RunSchema>;
 export const RunModel = model("Run", RunSchema);
 
-/** Registro di idempotenza: ogni evento della Outbox viene processato una sola volta. */
 const ProcessedEventSchema = new Schema({
   _id: { type: String, required: true },
-  userId: { type: Types.ObjectId, required: true, index: true },
-  runId: String,
-  kind: String,
+  userId: { type: Types.ObjectId, ref: "User", required: true, index: true },
+  runId: { type: String },
+  kind: { type: String },
   status: { type: String, enum: ["accepted", "rejected"] },
-  reason: String,
-  pointsAwarded: { type: Number, default: 0 },
-  location: { _id: false, lat: Number, lng: Number, accuracy: Number, timestamp: Number },
-  createdAt: Date,
-  processedAt: { type: Date, default: Date.now },
+  reason: { type: String },
+  pointsAwarded: { type: Number, required: true, default: 0 },
+  location: { type: LocationSchema },
+  createdAt: { type: Date },
+  processedAt: { type: Date, required: true, default: Date.now },
 });
+
 ProcessedEventSchema.index({ userId: 1, createdAt: -1 });
+export type ProcessedEventDoc = InferSchemaType<typeof ProcessedEventSchema>;
 export const ProcessedEventModel = model("ProcessedEvent", ProcessedEventSchema);
 
-/** Registro dei punti, usato per la classifica settimanale. */
 const ScoreEntrySchema = new Schema({
-  userId: { type: Types.ObjectId, required: true, index: true },
-  runId: String,
-  enteId: Types.ObjectId,
-  points: Number,
-  createdAt: { type: Date, default: Date.now, index: true },
+  userId: { type: Types.ObjectId, ref: "User", required: true, index: true },
+  runId: { type: String },
+  enteId: { type: Types.ObjectId, ref: "User" },
+  points: { type: Number, required: true },
+  createdAt: { type: Date, required: true, default: Date.now, index: true },
 });
+
+export type ScoreEntryDoc = InferSchemaType<typeof ScoreEntrySchema>;
 export const ScoreEntryModel = model("ScoreEntry", ScoreEntrySchema);
 
-/** Audit log dell'Anti-Cheating Validator. */
 const AuditLogSchema = new Schema({
-  userId: { type: Types.ObjectId, index: true },
-  eventId: String,
-  runId: String,
-  rule: String,
-  message: String,
-  data: Schema.Types.Mixed,
-  createdAt: { type: Date, default: Date.now },
+  userId: { type: Types.ObjectId, ref: "User", index: true },
+  eventId: { type: String },
+  runId: { type: String },
+  rule: { type: String },
+  message: { type: String },
+  data: { type: Schema.Types.Mixed },
+  createdAt: { type: Date, required: true, default: Date.now },
 });
+
+export type AuditLogDoc = InferSchemaType<typeof AuditLogSchema>;
 export const AuditLogModel = model("AuditLog", AuditLogSchema);

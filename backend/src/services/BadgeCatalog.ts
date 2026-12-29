@@ -1,6 +1,5 @@
 import type { Badge } from "@geoheritage/types";
 
-/** Catalogo dei badge e regole di sblocco (valutate dal server, mai dal client). */
 export const BADGES: Omit<Badge, "unlockedAt" | "isNew">[] = [
   { id: "primo-passo", title: "Primo passo", description: "Completa la tua prima tappa", icon: "lucide:map-pin" },
   { id: "occhio-da-falco", title: "Occhio da falco", description: "Trova un dettaglio con la fotocamera", icon: "lucide:camera" },

@@ -1,249 +1,637 @@
-import { Types } from "mongoose";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type {
+  ChallengeDefinition,
+  EnteChallengeDraft,
   EnteDashboard,
-  EntePlayerRow,
+  EnteFinaleDraft,
+  EnteLookup,
   EnteQrCode,
   EnteQrStats,
   EnteRouteDraft,
   EnteRouteRow,
-  EnteLookup,
+  EnteStopDraft,
+  FinaleDefinition,
+  RoutePackage,
+  Stop,
 } from "@geoheritage/types";
-import { env } from "../config/env.ts";
-import type { RouteDoc } from "../data/models/Route.ts";
-import type { UserDoc } from "../data/models/User.ts";
-import { QrRepository } from "../data/repositories/QrRepository.ts";
-import { RouteRepository } from "../data/repositories/RouteRepository.ts";
-import { RunRepository, ScoreRepository } from "../data/repositories/RunRepository.ts";
-import { UserRepository } from "../data/repositories/UserRepository.ts";
-import { qrCodeFor } from "../utils/crypto.ts";
-import { AppError, notFound } from "../utils/errors.ts";
-import { RouteService } from "./RouteService.ts";
+import { Types } from "mongoose";
+import { RouteModel } from "../data/models/Route.ts";
+import { QrCodeModel, QrScanModel } from "../data/models/Qr.ts";
+import { RunModel } from "../data/models/Run.ts";
+import { UserModel } from "../data/models/User.ts";
+import { parseEnteRouteDraft } from "../api/enteSchemas.ts";
+import { AppError, badRequest, notFound } from "../utils/errors.ts";
 
-const DAY = 24 * 3600 * 1000;
-const WEEKDAYS = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
-const startOfDay = (offsetDays = 0) => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return new Date(d.getTime() - offsetDays * DAY);
-};
-const pct = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : now ? 100 : 0);
+type RouteDocument = NonNullable<Awaited<ReturnType<typeof findOwnedRoute>>>;
 
-function qrDto(q: { _id: unknown; code: string; label: string; placement?: string | null; scans: number; isPrimary: boolean; createdAt: Date }): EnteQrCode {
+interface DailyPlays {
+  _id: string;
+  plays: number;
+  players: number;
+}
+
+interface DailyCompletions {
+  _id: string;
+  completed: number;
+  averagePoints: number;
+}
+
+interface DailyScans {
+  _id: string;
+  scans: number;
+}
+
+function utcDayStart(date: Date): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+}
+
+function dayKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function percentChange(current: number, previous: number): number {
+  if (previous === 0) return current === 0 ? 0 : 100;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+function requireId(id: string | undefined, field: string): string {
+  if (id) return id;
+  throw new AppError(500, "INVALID_ROUTE_DATA", `Identificativo mancante: ${field}.`);
+}
+
+function requireObjectId(id: string): Types.ObjectId {
+  if (!Types.ObjectId.isValid(id)) throw notFound("Percorso");
+  return new Types.ObjectId(id);
+}
+
+async function findOwnedRoute(enteId: Types.ObjectId, routeId: string) {
+  return RouteModel.findOne({ _id: requireObjectId(routeId), enteId }).exec();
+}
+
+function normalizedDraft(draft: EnteRouteDraft): EnteRouteDraft {
+  const stops: EnteStopDraft[] = draft.stops.map((stop) => ({
+    ...stop,
+    id: stop.id ?? randomUUID(),
+    challenges: stop.challenges.map((challenge) => ({
+      ...challenge,
+      id: challenge.id ?? randomUUID(),
+    })),
+  }));
+  const finale: EnteFinaleDraft = {
+    ...draft.finale,
+    bossQuestions: draft.finale.bossQuestions?.map((question) => ({
+      ...question,
+      id: question.id ?? randomUUID(),
+    })),
+  };
+  return { ...draft, stops, finale };
+}
+
+function answerHash(salt: string, id: string, answer: string): string {
+  return createHash("sha256").update(`${salt}:${id}:${answer}`).digest("hex");
+}
+
+function withAnswerHashes(draft: EnteRouteDraft, salt: string) {
+  const stops = draft.stops.map((stop) => ({
+    ...stop,
+    challenges: stop.challenges.map((challenge) => {
+      const id = requireId(challenge.id, "sfida");
+      if (challenge.type === "quiz") {
+        return { ...challenge, answerHash: answerHash(salt, id, challenge.correctOptionId) };
+      }
+      if (challenge.type === "chronology") {
+        const order = JSON.stringify(challenge.items.map((item) => item.id));
+        return { ...challenge, answerHash: answerHash(salt, id, order) };
+      }
+      return challenge;
+    }),
+  }));
+  const bossQuestions = draft.finale.bossQuestions?.map((question) => ({
+    ...question,
+    answerHash: answerHash(
+      salt,
+      requireId(question.id, "domanda finale"),
+      question.correctOptionId,
+    ),
+  }));
+  return { stops, finale: { ...draft.finale, bossQuestions } };
+}
+
+function haversineDistanceKm(a: EnteStopDraft, b: EnteStopDraft): number {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latDelta = radians(b.lat - a.lat);
+  const lngDelta = radians(b.lng - a.lng);
+  const halfChord =
+    Math.sin(latDelta / 2) ** 2 +
+    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(lngDelta / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(halfChord), Math.sqrt(1 - halfChord));
+}
+
+function draftDistanceKm(stops: EnteStopDraft[]): number {
+  return stops.slice(1).reduce((distance, stop, index) => {
+    const previous = stops[index];
+    return previous ? distance + haversineDistanceKm(previous, stop) : distance;
+  }, 0);
+}
+
+function toRouteRow(route: RouteDocument): EnteRouteRow {
   return {
-    id: String(q._id),
-    code: q.code,
-    label: q.label,
-    placement: q.placement ?? "",
-    scans: q.scans,
-    isPrimary: q.isPrimary,
-    url: `${env.publicAppUrl}/join/${q.code}`,
-    createdAt: q.createdAt.toISOString(),
+    id: route._id.toString(),
+    title: route.title,
+    status: route.status,
+    plays: route.plays,
+    completionRate: route.plays === 0 ? 0 : Math.round((route.completions / route.plays) * 100),
+    rating: route.ratingsCount === 0 ? null : route.ratingSum / route.ratingsCount,
+    updatedAt: route.updatedAt.toISOString(),
+  };
+}
+
+function toQrCode(qr: {
+  _id: Types.ObjectId;
+  code: string;
+  label: string;
+  placement: string;
+  scans: number;
+  isPrimary: boolean;
+  createdAt: Date;
+}): EnteQrCode {
+  const appUrl = process.env.PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
+  return {
+    id: qr._id.toString(),
+    code: qr.code,
+    label: qr.label,
+    placement: qr.placement,
+    scans: qr.scans,
+    isPrimary: qr.isPrimary,
+    url: `${appUrl}/join/${encodeURIComponent(qr.code)}`,
+    createdAt: qr.createdAt.toISOString(),
+  };
+}
+
+function toDraft(route: RouteDocument): EnteRouteDraft {
+  return parseEnteRouteDraft({
+    ...route.toObject(),
+    id: route._id.toString(),
+    status: route.status,
+    updatedAt: route.updatedAt.toISOString(),
+  });
+}
+
+function toPlayerChallenge(challenge: EnteChallengeDraft, salt: string): ChallengeDefinition {
+  const id = requireId(challenge.id, "sfida");
+  switch (challenge.type) {
+    case "quiz":
+      return {
+        id,
+        type: challenge.type,
+        points: challenge.points,
+        question: challenge.question,
+        options: challenge.options,
+        timeLimitSeconds: challenge.timeLimitSeconds,
+        answerHash: answerHash(salt, id, challenge.correctOptionId),
+        ...(challenge.explanation ? { explanation: challenge.explanation } : {}),
+        ...(challenge.mascotHint ? { mascotHint: challenge.mascotHint } : {}),
+      };
+    case "detail":
+      return { ...challenge, id };
+    case "chronology":
+      return {
+        id,
+        type: challenge.type,
+        points: challenge.points,
+        instruction: challenge.instruction,
+        items: challenge.items,
+        answerHash: answerHash(salt, id, JSON.stringify(challenge.items.map((item) => item.id))),
+        ...(challenge.mascotHint ? { mascotHint: challenge.mascotHint } : {}),
+      };
+    case "photo":
+      return { ...challenge, id };
+  }
+}
+
+function toPlayerFinale(finale: EnteFinaleDraft, salt: string): FinaleDefinition {
+  const result: FinaleDefinition = { type: finale.type, points: finale.points };
+  if (finale.type === "boss" || finale.type === "chest_boss") {
+    result.boss = {
+      name: finale.bossName?.trim() || "Guardiano",
+      questions: (finale.bossQuestions ?? []).map((question) => {
+        const id = requireId(question.id, "domanda finale");
+        return {
+          id,
+          question: question.question,
+          options: question.options,
+          answerHash: answerHash(salt, id, question.correctOptionId),
+        };
+      }),
+    };
+  }
+  return result;
+}
+
+function playerPackage(route: RouteDocument, draft: EnteRouteDraft, enteName: string, avatarSeed: string): RoutePackage {
+  if (draft.stops.length === 0) throw badRequest("ROUTE_NOT_PREVIEWABLE", "Aggiungi almeno una tappa per visualizzare l'anteprima.");
+
+  const stops: Stop[] = draft.stops.map((stop) => ({
+    ...stop,
+    id: requireId(stop.id, "tappa"),
+    challenges: stop.challenges.map((challenge) => toPlayerChallenge(challenge, route.answerSalt)),
+  }));
+  const latitudes = stops.map((stop) => stop.lat);
+  const longitudes = stops.map((stop) => stop.lng);
+  const bbox: RoutePackage["bbox"] = [
+    Math.min(...longitudes),
+    Math.min(...latitudes),
+    Math.max(...longitudes),
+    Math.max(...latitudes),
+  ];
+  const mediaUrls = [
+    draft.imageUrl,
+    ...stops.flatMap((stop) => [
+      stop.imageUrl,
+      stop.story.audioUrl,
+      stop.card.imageUrl,
+      ...stop.challenges.flatMap((challenge) =>
+        challenge.type === "detail" ? [challenge.referenceImageUrl] : [],
+      ),
+    ]),
+  ].filter((url): url is string => Boolean(url));
+
+  const packageData: Omit<RoutePackage, "sizeBytesEstimate"> = {
+    id: route._id.toString(),
+    title: draft.title,
+    description: draft.description,
+    ...(draft.imageUrl ? { imageUrl: draft.imageUrl } : {}),
+    area: draft.area,
+    ente: { id: route.enteId.toString(), name: enteName, avatarSeed },
+    durationMinutes: draft.durationMinutes,
+    distanceKm: route.distanceKm,
+    difficulty: draft.difficulty,
+    rating: route.ratingsCount === 0 ? 0 : route.ratingSum / route.ratingsCount,
+    ratingsCount: route.ratingsCount,
+    plays: route.plays,
+    recentPlayers: [],
+    ...(route.badge ? { badge: route.badge } : {}),
+    stopsCount: stops.length,
+    stops,
+    finale: toPlayerFinale(draft.finale, route.answerSalt),
+    answerSalt: route.answerSalt,
+    mediaUrls: [...new Set(mediaUrls)],
+    bbox,
+    version: route.version,
+    ...(route.publishedAt ? { publishedAt: route.publishedAt.toISOString() } : {}),
+  };
+  return {
+    ...packageData,
+    sizeBytesEstimate: Buffer.byteLength(JSON.stringify(packageData)),
   };
 }
 
 export const EnteService = {
-  /** Validazione del QR scansionato dal giocatore (sempre online, lato server). */
-  async lookupQr(code: string): Promise<EnteLookup> {
-    const qr = await QrRepository.findByCode(code);
-    if (!qr) throw new AppError(404, "QR_INVALID", "Questo QR non appartiene a nessun ente.");
-    const ente = await UserRepository.findById(qr.enteId);
-    if (!ente?.ente || ente.ente.status !== "approved") throw new AppError(404, "QR_INVALID", "Questo QR non appartiene a nessun ente attivo.");
-    await QrRepository.recordScan(qr._id, ente._id);
-    return { id: String(ente._id), name: ente.ente.name, city: ente.ente.city, avatarSeed: ente.avatarSeed, verified: true, qrCodeId: String(qr._id) };
-  },
+  async dashboard(enteId: Types.ObjectId): Promise<EnteDashboard> {
+    const routes = await RouteModel.find({ enteId }).sort({ updatedAt: -1 }).exec();
+    const routeIds = routes.map((route) => route._id);
+    const today = utcDayStart(new Date());
+    const weekStart = new Date(today);
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    const emptyPlaysLast7Days: EnteDashboard["playsLast7Days"] = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const date = new Date(today);
+      date.setUTCDate(date.getUTCDate() - offset);
+      emptyPlaysLast7Days.push({ day: dayKey(date), plays: 0 });
+    }
 
-  /** Alla prima approvazione l'ente riceve il suo codice QR principale. */
-  async ensurePrimaryQr(ente: UserDoc) {
-    const existing = await QrRepository.byEnte(ente._id);
-    if (existing.length) return existing[0]!;
-    return QrRepository.create({ enteId: ente._id, code: qrCodeFor(ente.ente?.name ?? ente.nickname), label: "Codice principale", placement: "Banco accoglienza", isPrimary: true });
-  },
+    if (routeIds.length === 0) {
+      return {
+        playersToday: 0,
+        playersTodayDelta: 0,
+        routesCompleted: 0,
+        routesCompletedDelta: 0,
+        avgPoints: 0,
+        avgPointsDelta: 0,
+        rating: 0,
+        ratingsCount: 0,
+        playsLast7Days: emptyPlaysLast7Days,
+        leaderboard: [],
+        routes: [],
+      };
+    }
 
-  async dashboard(ente: UserDoc): Promise<EnteDashboard> {
-    const routes = (await RouteRepository.findByEnte(ente._id)) as unknown as RouteDoc[];
-    const weekRuns = await RunRepository.byEnteSince(ente._id, startOfDay(13));
-    const today = startOfDay(0);
-    const yesterday = startOfDay(1);
-    const usersIn = (from: Date, to: Date) => new Set(weekRuns.filter((r) => r.startedAt >= from && r.startedAt < to).map((r) => String(r.userId))).size;
-    const completedIn = (from: Date, to: Date) => weekRuns.filter((r) => r.status === "completed" && r.finishedAt && r.finishedAt >= from && r.finishedAt < to);
-    const thisWeek = completedIn(startOfDay(6), new Date(Date.now() + DAY));
-    const lastWeek = completedIn(startOfDay(13), startOfDay(6));
-    const avg = (rs: typeof thisWeek) => (rs.length ? Math.round(rs.reduce((n, r) => n + r.points, 0) / rs.length) : 0);
-    const ratingSum = routes.reduce((n, r) => n + (r.ratingSum ?? 0), 0);
-    const ratingsCount = routes.reduce((n, r) => n + (r.ratingsCount ?? 0), 0);
-    const allRuns = await RunRepository.byRoutes(routes.map((r) => r._id));
-    const lb = await ScoreRepository.enteLeaderboard(ente._id, startOfDay(6), 4);
-    const lbUsers = await UserRepository.findManyByIds(lb.map((r) => r._id));
+    const yesterday = new Date(today);
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+
+    const [playsByDay, completionsByDay, leaders] = await Promise.all([
+      RunModel.aggregate<DailyPlays>([
+        { $match: { routeId: { $in: routeIds }, startedAt: { $gte: weekStart } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$startedAt", timezone: "UTC" } },
+            plays: { $sum: 1 },
+            users: { $addToSet: "$userId" },
+          },
+        },
+        { $project: { plays: 1, players: { $size: "$users" } } },
+      ]),
+      RunModel.aggregate<DailyCompletions>([
+        {
+          $match: {
+            routeId: { $in: routeIds },
+            status: "completed",
+            finishedAt: { $gte: yesterday },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$finishedAt", timezone: "UTC" } },
+            completed: { $sum: 1 },
+            averagePoints: { $avg: "$points" },
+          },
+        },
+      ]),
+      RunModel.aggregate<{ _id: Types.ObjectId; points: number }>([
+        { $match: { routeId: { $in: routeIds }, status: "completed" } },
+        { $group: { _id: "$userId", points: { $sum: "$points" } } },
+        { $sort: { points: -1 } },
+        { $limit: 5 },
+      ]),
+    ]);
+
+    const playByDate = new Map(playsByDay.map((entry) => [entry._id, entry]));
+    const completionByDate = new Map(completionsByDay.map((entry) => [entry._id, entry]));
+    const todayKey = dayKey(today);
+    const yesterdayKey = dayKey(yesterday);
+    const todayPlays = playByDate.get(todayKey);
+    const yesterdayPlays = playByDate.get(yesterdayKey);
+    const todayCompletions = completionByDate.get(todayKey);
+    const yesterdayCompletions = completionByDate.get(yesterdayKey);
+    const ratingsCount = routes.reduce((sum, route) => sum + route.ratingsCount, 0);
+    const ratingSum = routes.reduce((sum, route) => sum + route.ratingSum, 0);
+    const leaderUsers = await UserModel.find({ _id: { $in: leaders.map((leader) => leader._id) } })
+      .select("nickname avatarSeed")
+      .lean()
+      .exec();
+    const usersById = new Map(leaderUsers.map((user) => [user._id.toString(), user]));
+
+    const playsLast7Days = emptyPlaysLast7Days.map((entry) => ({
+      ...entry,
+      plays: playByDate.get(entry.day)?.plays ?? 0,
+    }));
+
     return {
-      playersToday: usersIn(today, new Date(Date.now() + DAY)),
-      playersTodayDelta: pct(usersIn(today, new Date(Date.now() + DAY)), usersIn(yesterday, today)),
-      routesCompleted: thisWeek.length,
-      routesCompletedDelta: pct(thisWeek.length, lastWeek.length),
-      avgPoints: avg(thisWeek),
-      avgPointsDelta: pct(avg(thisWeek), avg(lastWeek)),
-      rating: ratingsCount ? Math.round((ratingSum / ratingsCount) * 10) / 10 : 0,
+      playersToday: todayPlays?.players ?? 0,
+      playersTodayDelta: percentChange(todayPlays?.players ?? 0, yesterdayPlays?.players ?? 0),
+      routesCompleted: todayCompletions?.completed ?? 0,
+      routesCompletedDelta: percentChange(
+        todayCompletions?.completed ?? 0,
+        yesterdayCompletions?.completed ?? 0,
+      ),
+      avgPoints: Math.round(todayCompletions?.averagePoints ?? 0),
+      avgPointsDelta: percentChange(
+        todayCompletions?.averagePoints ?? 0,
+        yesterdayCompletions?.averagePoints ?? 0,
+      ),
+      rating: ratingsCount === 0 ? 0 : ratingSum / ratingsCount,
       ratingsCount,
-      playsLast7Days: Array.from({ length: 7 }, (_, i) => {
-        const from = startOfDay(6 - i);
-        const to = new Date(from.getTime() + DAY);
-        return { day: WEEKDAYS[from.getDay()]!, plays: weekRuns.filter((r) => r.startedAt >= from && r.startedAt < to).length };
+      playsLast7Days,
+      leaderboard: leaders.flatMap((leader) => {
+        const user = usersById.get(leader._id.toString());
+        return user ? [{ nickname: user.nickname, avatarSeed: user.avatarSeed, points: leader.points }] : [];
       }),
-      leaderboard: lb.flatMap((r) => {
-        const u = lbUsers.find((x) => String(x._id) === String(r._id));
-        return u ? [{ nickname: u.nickname, avatarSeed: u.avatarSeed, points: r.points }] : [];
-      }),
-      routes: routes.map((r) => this.routeRow(r, allRuns.filter((x) => String(x.routeId) === String(r._id)))),
+      routes: routes.map(toRouteRow),
     };
   },
 
-  routeRow(r: RouteDoc, runs: { status: string }[]): EnteRouteRow {
-    return {
-      id: String(r._id),
-      title: r.title,
-      status: r.status as EnteRouteRow["status"],
-      plays: r.plays ?? runs.length,
-      completionRate: runs.length ? Math.round((runs.filter((x) => x.status === "completed").length / runs.length) * 100) : 0,
-      rating: r.ratingsCount ? Math.round((r.ratingSum / r.ratingsCount) * 10) / 10 : null,
-      updatedAt: r.updatedAt.toISOString(),
-    };
+  async routes(enteId: Types.ObjectId): Promise<EnteRouteRow[]> {
+    const routes = await RouteModel.find({ enteId }).sort({ updatedAt: -1 }).exec();
+    return routes.map(toRouteRow);
   },
 
-  async routes(ente: UserDoc) {
-    const routes = (await RouteRepository.findByEnte(ente._id)) as unknown as RouteDoc[];
-    const runs = await RunRepository.byRoutes(routes.map((r) => r._id));
-    return routes.map((r) => this.routeRow(r, runs.filter((x) => String(x.routeId) === String(r._id))));
+  async qrCodes(enteId: Types.ObjectId): Promise<EnteQrCode[]> {
+    const codes = await QrCodeModel.find({ enteId }).sort({ createdAt: -1 }).exec();
+    return codes.map(toQrCode);
   },
 
-  async ownedRoute(ente: UserDoc, id: string) {
-    const r = await RouteRepository.findById(id);
-    if (!r || String(r.enteId) !== String(ente._id)) throw notFound("Percorso");
-    return r;
+  async createQrCode(
+    enteId: Types.ObjectId,
+    input: { label: string; placement: string },
+  ): Promise<EnteQrCode> {
+    const hasPrimary = await QrCodeModel.exists({ enteId, isPrimary: true });
+    const qr = await QrCodeModel.create({
+      enteId,
+      code: randomBytes(6).toString("hex").toUpperCase(),
+      label: input.label.trim(),
+      placement: input.placement.trim(),
+      isPrimary: !hasPrimary,
+    });
+    return toQrCode(qr);
   },
 
-  async getRoute(ente: UserDoc, id: string): Promise<EnteRouteDraft> {
-    return RouteService.toDraft((await this.ownedRoute(ente, id)) as unknown as RouteDoc);
+  async updateQrCode(
+    enteId: Types.ObjectId,
+    qrId: string,
+    patch: { label?: string; placement?: string; isPrimary?: boolean },
+  ): Promise<EnteQrCode> {
+    if (!Types.ObjectId.isValid(qrId)) throw notFound("Codice QR");
+    const filter = { _id: new Types.ObjectId(qrId), enteId };
+    if (patch.isPrimary && !(await QrCodeModel.exists(filter))) throw notFound("Codice QR");
+    if (patch.isPrimary) await QrCodeModel.updateMany({ enteId }, { $set: { isPrimary: false } });
+    const qr = await QrCodeModel.findOneAndUpdate(
+      filter,
+      {
+        $set: {
+          ...(patch.label !== undefined ? { label: patch.label.trim() } : {}),
+          ...(patch.placement !== undefined ? { placement: patch.placement.trim() } : {}),
+          ...(patch.isPrimary !== undefined ? { isPrimary: patch.isPrimary } : {}),
+        },
+      },
+      { new: true, runValidators: true },
+    ).exec();
+    if (!qr) throw notFound("Codice QR");
+    return toQrCode(qr);
   },
 
-  async saveRoute(ente: UserDoc, draft: EnteRouteDraft, id?: string): Promise<EnteRouteDraft> {
-    const data = RouteService.fromDraft(draft);
-    if (!id) {
-      const created = await RouteRepository.create({ ...data, enteId: ente._id, answerSalt: RouteService.newSalt(), status: "draft" });
-      return RouteService.toDraft(created as unknown as RouteDoc);
+  async deleteQrCode(enteId: Types.ObjectId, qrId: string): Promise<void> {
+    if (!Types.ObjectId.isValid(qrId)) throw notFound("Codice QR");
+    const qr = await QrCodeModel.findOneAndDelete({ _id: new Types.ObjectId(qrId), enteId }).exec();
+    if (!qr) throw notFound("Codice QR");
+    if (qr.isPrimary) {
+      const next = await QrCodeModel.findOne({ enteId }).sort({ createdAt: 1 }).exec();
+      if (next) await QrCodeModel.updateOne({ _id: next._id }, { $set: { isPrimary: true } });
     }
-    const r = await this.ownedRoute(ente, id);
-    r.set(data);
-    // Ogni modifica di un percorso pubblicato invalida i pacchetti offline già scaricati.
-    if (r.status === "published") {
-      // Un percorso già pubblico deve restare giocabile anche dopo la modifica.
-      assertComplete(r as unknown as RouteDoc);
-      r.version = (r.version ?? 1) + 1;
+  },
+
+  async qrStats(enteId: Types.ObjectId): Promise<EnteQrStats> {
+    const qrIds = (await QrCodeModel.find({ enteId }).select("_id").lean().exec()).map((qr) => qr._id);
+    const today = utcDayStart(new Date());
+    const weekStart = new Date(today);
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    const [totalScans, todayScans, newPlayers, scanDays] = await Promise.all([
+      QrScanModel.countDocuments({ enteId }),
+      QrScanModel.countDocuments({ enteId, createdAt: { $gte: today } }),
+      UserModel.countDocuments({ role: "player", homeEnteId: enteId, homeQrCodeId: { $in: qrIds } }),
+      QrScanModel.aggregate<DailyScans>([
+        { $match: { enteId, createdAt: { $gte: weekStart } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } },
+            scans: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+    const scansByDay = new Map(scanDays.map((day) => [day._id, day.scans]));
+    const last7Days: EnteQrStats["last7Days"] = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const date = new Date(today);
+      date.setUTCDate(date.getUTCDate() - offset);
+      const day = dayKey(date);
+      last7Days.push({ day, scans: scansByDay.get(day) ?? 0 });
     }
-    await r.save();
-    return RouteService.toDraft(r as unknown as RouteDoc);
+    return { totalScans, newPlayers, today: todayScans, last7Days };
   },
 
-  async publish(ente: UserDoc, id: string, publish: boolean) {
-    const r = await this.ownedRoute(ente, id);
-    if (publish) assertComplete(r as unknown as RouteDoc);
-    r.status = publish ? "published" : "draft";
-    if (publish && !r.publishedAt) r.publishedAt = new Date();
-    r.version = (r.version ?? 1) + 1;
-    await r.save();
-    return RouteService.toDraft(r as unknown as RouteDoc);
-  },
-
-  async deleteRoute(ente: UserDoc, id: string) {
-    const r = await this.ownedRoute(ente, id);
-    if (r.status === "published") throw new AppError(400, "ROUTE_PUBLISHED", "Riporta il percorso in bozza prima di eliminarlo.");
-    await RouteRepository.deleteById(r._id);
-  },
-
-  async qrCodes(ente: UserDoc) {
-    await this.ensurePrimaryQr(ente);
-    return (await QrRepository.byEnte(ente._id)).map(qrDto);
-  },
-
-  async createQr(ente: UserDoc, label: string, placement: string) {
-    const q = await QrRepository.create({ enteId: ente._id, code: qrCodeFor(ente.ente?.name ?? ente.nickname), label, placement, isPrimary: false });
-    return qrDto(q);
-  },
-
-  async updateQr(ente: UserDoc, id: string, data: { label?: string | undefined; placement?: string | undefined }) {
-    const q = await QrRepository.findById(id);
-    if (!q || String(q.enteId) !== String(ente._id)) throw notFound("Codice");
-    await QrRepository.update(q._id, data);
-    return qrDto({ ...q.toObject(), ...data } as Parameters<typeof qrDto>[0]);
-  },
-
-  async qrStats(ente: UserDoc): Promise<EnteQrStats> {
-    const codes = await QrRepository.byEnte(ente._id);
-    const scans = await QrRepository.scansSince(ente._id, startOfDay(6));
+  async lookupEnteByQrCode(code: string): Promise<EnteLookup> {
+    const filter = Types.ObjectId.isValid(code)
+      ? { $or: [{ code }, { _id: new Types.ObjectId(code) }] }
+      : { code };
+    const qr = await QrCodeModel.findOneAndUpdate(
+      filter,
+      { $inc: { scans: 1 } },
+      { new: true },
+    ).exec();
+    if (!qr) throw notFound("Codice QR");
+    const user = await UserModel.findById(qr.enteId).select("ente avatarSeed").exec();
+    if (!user?.ente) throw notFound("Ente");
+    await QrScanModel.create({ qrCodeId: qr._id, enteId: qr.enteId });
     return {
-      totalScans: codes.reduce((n, c) => n + c.scans, 0),
-      newPlayers: await UserRepository.countByHomeQr(codes.map((c) => c._id)),
-      today: scans.filter((s) => s.createdAt >= startOfDay(0)).length,
-      last7Days: Array.from({ length: 7 }, (_, i) => {
-        const from = startOfDay(6 - i);
-        const to = new Date(from.getTime() + DAY);
-        return { day: WEEKDAYS[from.getDay()]!, scans: scans.filter((s) => s.createdAt >= from && s.createdAt < to).length };
-      }),
+      id: user._id.toString(),
+      name: user.ente.name,
+      city: user.ente.city,
+      avatarSeed: user.avatarSeed,
+      verified: user.ente.status === "approved",
+      qrCodeId: qr._id.toString(),
     };
   },
 
-  async players(ente: UserDoc): Promise<EntePlayerRow[]> {
-    const routes = await RouteRepository.findByEnte(ente._id);
-    const runs = await RunRepository.byRoutes(routes.map((r) => r._id));
-    const byUser = new Map<string, typeof runs>();
-    for (const r of runs) byUser.set(String(r.userId), [...(byUser.get(String(r.userId)) ?? []), r]);
-    const users = await UserRepository.findManyByIds([...byUser.keys()].map((id) => new Types.ObjectId(id)));
-    return users
-      .map((u) => {
-        const rs = byUser.get(String(u._id)) ?? [];
-        const last = rs.map((r) => r.lastEventAt ?? r.startedAt).sort((a, b) => b.getTime() - a.getTime())[0];
-        return {
-          id: String(u._id),
-          nickname: u.nickname,
-          avatarSeed: u.avatarSeed,
-          points: rs.reduce((n, r) => n + r.points, 0),
-          routesPlayed: new Set(rs.map((r) => String(r.routeId))).size,
-          ...(last ? { lastPlayedAt: last.toISOString() } : {}),
-          flagged: Boolean(u.flagged) || rs.some((r) => r.flagged),
+  async route(enteId: Types.ObjectId, routeId: string): Promise<EnteRouteDraft> {
+    const route = await findOwnedRoute(enteId, routeId);
+    if (!route) throw notFound("Percorso");
+    return toDraft(route);
+  },
+
+  async createRoute(enteId: Types.ObjectId, input: EnteRouteDraft): Promise<EnteRouteDraft> {
+    const draft = normalizedDraft(input);
+    const answerSalt = randomBytes(32).toString("base64url");
+    const route = await RouteModel.create({
+      enteId,
+      title: draft.title,
+      description: draft.description,
+      area: draft.area,
+      imageUrl: draft.imageUrl,
+      difficulty: draft.difficulty,
+      durationMinutes: draft.durationMinutes,
+      status: "draft",
+      version: 1,
+      answerSalt,
+      stops: draft.stops,
+      finale: draft.finale,
+      distanceKm: draftDistanceKm(draft.stops),
+      ...(draft.stops.length > 0
+        ? { location: { type: "MultiPoint", coordinates: draft.stops.map((stop) => [stop.lng, stop.lat]) } }
+        : {}),
+    });
+    return toDraft(route);
+  },
+
+  async saveRoute(
+    enteId: Types.ObjectId,
+    routeId: string,
+    input: EnteRouteDraft,
+  ): Promise<EnteRouteDraft> {
+    const current = await findOwnedRoute(enteId, routeId);
+    if (!current) throw notFound("Percorso");
+
+    const draft = normalizedDraft(input);
+    const location =
+      draft.stops.length > 0
+        ? { type: "MultiPoint", coordinates: draft.stops.map((stop) => [stop.lng, stop.lat]) }
+        : undefined;
+    const updated = await RouteModel.findOneAndUpdate(
+      { _id: current._id, enteId },
+      {
+        $set: {
+          title: draft.title,
+          description: draft.description,
+          area: draft.area,
+          imageUrl: draft.imageUrl,
+          difficulty: draft.difficulty,
+          durationMinutes: draft.durationMinutes,
+          status: "draft",
+          answerSalt: randomBytes(32).toString("base64url"),
+          stops: draft.stops,
+          finale: draft.finale,
+          distanceKm: draftDistanceKm(draft.stops),
+          ...(location ? { location } : {}),
+        },
+        $unset: { ...(location ? {} : { location: 1 }), publishedAt: 1 },
+        $inc: { version: 1 },
+      },
+      { new: true, runValidators: true },
+    ).exec();
+    if (!updated) throw notFound("Percorso");
+    return toDraft(updated);
+  },
+
+  async deleteRoute(enteId: Types.ObjectId, routeId: string): Promise<void> {
+    const route = await findOwnedRoute(enteId, routeId);
+    if (!route) throw notFound("Percorso");
+    if (await RunModel.exists({ routeId: route._id })) {
+      throw badRequest("ROUTE_HAS_RUNS", "Non puoi eliminare un percorso già giocato.");
+    }
+    await route.deleteOne();
+  },
+
+  async publishRoute(
+    enteId: Types.ObjectId,
+    routeId: string,
+    publish: boolean,
+  ): Promise<EnteRouteDraft> {
+    const route = await findOwnedRoute(enteId, routeId);
+    if (!route) throw notFound("Percorso");
+    if (publish && route.stops.length === 0) {
+      throw badRequest("ROUTE_NOT_PUBLISHABLE", "Aggiungi almeno una tappa prima di pubblicare.");
+    }
+
+    const update = publish
+      ? (() => {
+          const answerSalt = randomBytes(32).toString("base64url");
+          return {
+            $set: {
+              status: "published",
+              publishedAt: new Date(),
+              answerSalt,
+              ...withAnswerHashes(toDraft(route), answerSalt),
+            },
+            $inc: { version: 1 },
+          };
+        })()
+      : {
+          $set: { status: "draft" },
+          $unset: { publishedAt: 1 },
+          $inc: { version: 1 },
         };
-      })
-      .sort((a, b) => b.points - a.points);
+    const updated = await RouteModel.findOneAndUpdate({ _id: route._id, enteId }, update, {
+      new: true,
+      runValidators: true,
+    }).exec();
+    if (!updated) throw notFound("Percorso");
+    return toDraft(updated);
+  },
+
+  async preview(enteId: Types.ObjectId, routeId: string): Promise<RoutePackage> {
+    const route = await findOwnedRoute(enteId, routeId);
+    if (!route) throw notFound("Percorso");
+    const user = await UserModel.findById(enteId).select("ente avatarSeed").lean().exec();
+    if (!user?.ente) throw new AppError(409, "ENTE_PROFILE_MISSING", "Profilo ente non disponibile.");
+    return playerPackage(route, toDraft(route), user.ente.name, user.avatarSeed);
   },
 };
-
-/** Controlli di completezza prima che un percorso diventi visibile ai giocatori. */
-function assertComplete(r: RouteDoc) {
-  const fail = (msg: string) => {
-    throw new AppError(400, "ROUTE_INCOMPLETE", msg);
-  };
-  if (r.stops.length < 2) fail("Servono almeno 2 tappe per pubblicare.");
-  for (const s of r.stops) {
-    const where = `Tappa «${s.name}»`;
-    if (!s.story?.text?.trim()) fail(`${where}: manca la storia.`);
-    if (!s.challenges.length) fail(`${where}: aggiungi almeno una sfida.`);
-    if (!s.card?.title?.trim()) fail(`${where}: dai un titolo alla carta.`);
-    for (const c of s.challenges as unknown as Array<Record<string, unknown>>) {
-      const opts = (c.options ?? c.items ?? []) as { id: string; label: string }[];
-      if (c.type === "quiz") {
-        if (String(c.question ?? "").trim().length < 3) fail(`${where}: scrivi la domanda del quiz.`);
-        if (opts.filter((o) => o.label.trim()).length < 2) fail(`${where}: il quiz ha bisogno di almeno 2 risposte.`);
-        if (!opts.some((o) => o.id === c.correctOptionId && o.label.trim())) fail(`${where}: indica la risposta corretta del quiz.`);
-      }
-      if (c.type === "chronology" && opts.filter((o) => o.label.trim()).length < 3) fail(`${where}: la sfida cronologica vuole almeno 3 elementi.`);
-      if (c.type === "detail" && !String(c.referenceImageUrl ?? "")) fail(`${where}: carica la foto del dettaglio da trovare.`);
-      if ((c.type === "detail" || c.type === "photo") && String(c.instruction ?? "").trim().length < 3) fail(`${where}: scrivi l'istruzione della sfida foto.`);
-    }
-  }
-  const f = r.finale;
-  if (f && (f.type === "boss" || f.type === "chest_boss")) {
-    const qs = f.bossQuestions ?? [];
-    if (!qs.length) fail("Sfida finale: aggiungi almeno una domanda del guardiano.");
-    for (const q of qs) {
-      if (String(q.question ?? "").trim().length < 3 || q.options.filter((o) => o.label?.trim()).length < 2 || !q.options.some((o) => o.id === q.correctOptionId))
-        fail("Sfida finale: completa domande, risposte e risposta corretta del guardiano.");
-    }
-  }
-}

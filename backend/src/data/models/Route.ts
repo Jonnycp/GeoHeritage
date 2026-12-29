@@ -1,24 +1,50 @@
-import { Schema, model, Types, type InferSchemaType } from "mongoose";
+import type {
+  ChallengeType,
+  EnteRouteDraft,
+  FinaleType,
+  LandmarkType,
+  RouteDifficulty,
+  RouteStatus,
+  StopColor,
+} from "@geoheritage/types";
+import { model, Schema, Types, type InferSchemaType } from "mongoose";
 
-const OptionSchema = new Schema({ id: String, label: String }, { _id: false });
+const CHALLENGE_TYPES = ["quiz", "detail", "chronology", "photo"] as const satisfies readonly ChallengeType[];
+const FINALE_TYPES = ["chest", "boss", "inventory", "chest_boss"] as const satisfies readonly FinaleType[];
+const LANDMARK_TYPES = ["square", "arch", "basilica", "cathedral", "castle", "campus"] as const satisfies readonly LandmarkType[];
+const ROUTE_DIFFICULTIES = ["facile", "media", "difficile"] as const satisfies readonly RouteDifficulty[];
+const ROUTE_STATUSES = ["draft", "published"] as const satisfies readonly RouteStatus[];
+const STOP_COLORS = ["secondary", "primary", "yellow", "coral", "navy"] as const satisfies readonly StopColor[];
 
-/** Sfida in formato di authoring: le soluzioni restano solo sul server. */
+const OptionSchema = new Schema(
+  {
+    id: { type: String, required: true },
+    label: { type: String, required: true },
+  },
+  { _id: false },
+);
+
 const ChallengeSchema = new Schema(
   {
     id: { type: String, required: true },
-    type: { type: String, enum: ["quiz", "detail", "chronology", "photo"], required: true },
-    points: { type: Number, default: 50 },
-    mascotHint: String,
-    question: String,
-    options: [OptionSchema],
-    correctOptionId: String,
-    timeLimitSeconds: Number,
-    explanation: { _id: false, title: String, text: String },
-    instruction: String,
-    viewfinderHint: String,
-    referenceImageUrl: String,
-    similarityThreshold: Number,
-    items: [OptionSchema],
+    type: { type: String, enum: CHALLENGE_TYPES, required: true },
+    points: { type: Number, required: true, default: 50 },
+    mascotHint: { type: String },
+    answerHash: { type: String },
+    question: { type: String },
+    options: { type: [OptionSchema] },
+    correctOptionId: { type: String },
+    timeLimitSeconds: { type: Number },
+    explanation: {
+      _id: false,
+      title: { type: String },
+      text: { type: String },
+    },
+    instruction: { type: String },
+    viewfinderHint: { type: String },
+    referenceImageUrl: { type: String },
+    similarityThreshold: { type: Number },
+    items: { type: [OptionSchema] },
   },
   { _id: false },
 );
@@ -26,25 +52,41 @@ const ChallengeSchema = new Schema(
 const StopSchema = new Schema(
   {
     id: { type: String, required: true },
-    order: Number,
-    name: String,
-    shortName: String,
-    lat: Number,
-    lng: Number,
-    color: { type: String, default: "secondary" },
-    landmarkType: { type: String, default: "square" },
-    imageUrl: String,
+    order: { type: Number, required: true },
+    name: { type: String, required: true },
+    shortName: { type: String, required: true },
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    color: { type: String, enum: STOP_COLORS, required: true, default: "secondary" },
+    landmarkType: { type: String, enum: LANDMARK_TYPES, required: true, default: "square" },
+    imageUrl: { type: String },
     story: {
       _id: false,
-      title: String,
-      text: String,
-      funFact: String,
-      audioUrl: String,
-      audioDurationSeconds: Number,
+      title: { type: String, required: true },
+      text: { type: String, required: true },
+      funFact: { type: String },
+      audioUrl: { type: String },
+      audioDurationSeconds: { type: Number },
     },
-    challenges: [ChallengeSchema],
-    card: { _id: false, title: String, imageUrl: String, year: String },
-    arrivalPoints: { type: Number, default: 30 },
+    challenges: { type: [ChallengeSchema], required: true, default: [] },
+    card: {
+      _id: false,
+      title: { type: String, required: true },
+      imageUrl: { type: String },
+      year: { type: String },
+    },
+    arrivalPoints: { type: Number, required: true, default: 30 },
+  },
+  { _id: false },
+);
+
+const BossQuestionSchema = new Schema(
+  {
+    id: { type: String, required: true },
+    question: { type: String, required: true },
+    options: { type: [OptionSchema], required: true },
+    correctOptionId: { type: String, required: true },
+    answerHash: { type: String },
   },
   { _id: false },
 );
@@ -52,43 +94,45 @@ const StopSchema = new Schema(
 const RouteSchema = new Schema(
   {
     enteId: { type: Types.ObjectId, ref: "User", required: true, index: true },
-    title: { type: String, required: true },
-    description: { type: String, default: "" },
-    area: { type: String, default: "" },
-    imageUrl: String,
-    difficulty: { type: String, enum: ["facile", "media", "difficile"], default: "facile" },
-    durationMinutes: { type: Number, default: 60 },
-    distanceKm: { type: Number, default: 0 },
-    badge: String,
-    status: { type: String, enum: ["draft", "published"], default: "draft", index: true },
-    publishedAt: Date,
-    version: { type: Number, default: 1 },
+    title: { type: String, required: true, trim: true },
+    description: { type: String, required: true, default: "" },
+    area: { type: String, required: true, default: "" },
+    imageUrl: { type: String },
+    difficulty: { type: String, enum: ROUTE_DIFFICULTIES, required: true, default: "facile" },
+    durationMinutes: { type: Number, required: true, default: 60 },
+    distanceKm: { type: Number, required: true, default: 0 },
+    badge: { type: String },
+    status: { type: String, enum: ROUTE_STATUSES, required: true, default: "draft", index: true },
+    publishedAt: { type: Date },
+    version: { type: Number, required: true, default: 1 },
     answerSalt: { type: String, required: true },
-    stops: [StopSchema],
+    stops: { type: [StopSchema], required: true, default: [] },
     finale: {
       _id: false,
-      type: { type: String, enum: ["chest", "boss", "inventory", "chest_boss"], default: "chest" },
-      points: { type: Number, default: 100 },
-      bossName: String,
-      bossQuestions: [
-        { _id: false, id: String, question: String, options: [OptionSchema], correctOptionId: String },
-      ],
+      type: { type: String, enum: FINALE_TYPES, required: true, default: "chest" },
+      points: { type: Number, required: true, default: 100 },
+      bossName: { type: String },
+      bossQuestions: { type: [BossQuestionSchema] },
     },
-    /** Tutte le tappe come MultiPoint per la ricerca geospaziale ($geoNear, 2dsphere). */
     location: {
       type: { type: String, enum: ["MultiPoint"] },
       coordinates: { type: [[Number]] },
     },
-    plays: { type: Number, default: 0 },
-    completions: { type: Number, default: 0 },
-    ratingSum: { type: Number, default: 0 },
-    ratingsCount: { type: Number, default: 0 },
+    plays: { type: Number, required: true, default: 0 },
+    completions: { type: Number, required: true, default: 0 },
+    ratingSum: { type: Number, required: true, default: 0 },
+    ratingsCount: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );
+
 RouteSchema.index({ location: "2dsphere" });
 
-export type RouteDoc = InferSchemaType<typeof RouteSchema> & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
+export type RouteDoc = InferSchemaType<typeof RouteSchema> & { _id: Types.ObjectId };
+export type RouteAuthoringFields = Pick<
+  EnteRouteDraft,
+  "title" | "description" | "area" | "difficulty" | "durationMinutes" | "stops" | "finale"
+>;
 export type StopDoc = RouteDoc["stops"][number];
 export type ChallengeDoc = StopDoc["challenges"][number];
 export const RouteModel = model("Route", RouteSchema);

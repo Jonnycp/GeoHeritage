@@ -1,16 +1,28 @@
-import { Schema, model, type InferSchemaType, Types } from "mongoose";
+import type { EnteStatus, UserRole } from "@geoheritage/types";
+import { model, Schema, Types, type InferSchemaType } from "mongoose";
+
+const USER_ROLES = ["player", "ente", "admin"] as const satisfies readonly UserRole[];
+const ENTE_STATUSES = ["pending", "approved", "rejected"] as const satisfies readonly EnteStatus[];
 
 const EnteSchema = new Schema(
   {
-    name: { type: String, required: true },
-    city: { type: String, required: true },
-    address: { type: String, required: true },
-    vatNumber: { type: String, required: true },
-    phone: String,
-    website: String,
-    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
-    rejectionReason: String,
-    reviewedAt: Date,
+    name: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    address: { type: String, required: true, trim: true },
+    vatNumber: { type: String, required: true, trim: true },
+    phone: { type: String },
+    website: { type: String },
+    status: { type: String, enum: ENTE_STATUSES, required: true, default: "pending" },
+    rejectionReason: { type: String },
+    reviewedAt: { type: Date },
+  },
+  { _id: false },
+);
+
+const BadgeSchema = new Schema(
+  {
+    id: { type: String, required: true },
+    unlockedAt: { type: Date, required: true },
   },
   { _id: false },
 );
@@ -19,21 +31,20 @@ const UserSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     nickname: { type: String, required: true, trim: true },
-    nicknameLower: { type: String, required: true, unique: true },
-    role: { type: String, enum: ["player", "ente", "admin"], default: "player", index: true },
+    nicknameLower: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    role: { type: String, enum: USER_ROLES, required: true, default: "player", index: true },
     avatarSeed: { type: String, required: true },
-    xp: { type: Number, default: 0 },
-    totalPoints: { type: Number, default: 0 },
+    xp: { type: Number, required: true, default: 0 },
+    totalPoints: { type: Number, required: true, default: 0 },
     homeEnteId: { type: Types.ObjectId, ref: "User" },
     homeQrCodeId: { type: Types.ObjectId, ref: "QrCode" },
-    ente: EnteSchema,
-    friends: [{ type: Types.ObjectId, ref: "User" }],
-    badges: [{ _id: false, id: String, unlockedAt: Date }],
-    /** Giorni (YYYY-MM-DD) con attività, per la serie attiva. */
-    activeDays: [String],
-    violations: { type: Number, default: 0 },
-    flagged: { type: Boolean, default: false },
-    lastActiveAt: Date,
+    ente: { type: EnteSchema },
+    friends: { type: [{ type: Types.ObjectId, ref: "User" }], required: true, default: [] },
+    badges: { type: [BadgeSchema], required: true, default: [] },
+    activeDays: { type: [String], required: true, default: [] },
+    violations: { type: Number, required: true, default: 0 },
+    flagged: { type: Boolean, required: true, default: false },
+    lastActiveAt: { type: Date },
   },
   { timestamps: true },
 );

@@ -31,14 +31,12 @@ export type EnteSignup = {
 };
 
 export const AuthService = {
-  /** Passo 1: genera e invia un codice OTP a 6 cifre. */
   async requestOtp(email: string) {
     const code = otpCode();
     await OtpRepository.replace(email.toLowerCase(), sha256(code), new Date(Date.now() + OTP_TTL_MS));
     await MailService.sendOtp(email, code);
   },
 
-  /** Controlla in anticipo i dati della registrazione, prima di spedire il codice. */
   async precheckSignup(email: string, nickname?: string) {
     if (await UserRepository.findByEmail(email))
       throw new AppError(409, "EMAIL_TAKEN", "Esiste già un account con questa email: accedi con «Ho già un account».");
@@ -46,10 +44,6 @@ export const AuthService = {
       throw new AppError(409, "NICKNAME_TAKEN", "Questo nickname è già preso, prova con un altro.");
   },
 
-  /**
-   * Passo 2: verifica il codice. Se l'utente non esiste e sono presenti i dati di
-   * registrazione (giocatore o ente) crea l'account, altrimenti effettua il login.
-   */
   async verifyOtp(
     email: string,
     code: string,
@@ -80,7 +74,6 @@ export const AuthService = {
     const syncKey = randomToken(32);
     const session = await SessionRepository.create(user._id, syncKey, userAgent);
     const claims: TokenClaims = { sub: String(user._id), sid: String(session._id), role: user.role };
-    // Token di lunga durata: il gioco deve funzionare offline per giorni.
     const token = jwt.sign(claims, env.jwtSecret, { expiresIn: "60d" });
     return { token, syncKey, user: await ProfileService.me(user) };
   },

@@ -2,7 +2,6 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** Hash di una risposta: il client lo ricalcola per il feedback offline immediato. */
 export const answerHash = (salt: string, challengeId: string, answer: string) =>
   sha256(`${salt}:${challengeId}:${answer}`);
 
@@ -17,7 +16,6 @@ export function hmacValid(key: string, payload: string, signature: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Codice QR leggibile, es. BARI-VECCHIA-7F3K. */
 export function qrCodeFor(name: string) {
   const slug = name
     .normalize("NFD")

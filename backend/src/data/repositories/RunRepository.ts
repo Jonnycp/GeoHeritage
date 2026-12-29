@@ -11,7 +11,6 @@ export const RunRepository = {
   byRoutes: (routeIds: Types.ObjectId[]) => RunModel.find({ routeId: { $in: routeIds } }),
   byEnteSince: (enteId: Types.ObjectId, since: Date) => RunModel.find({ enteId, startedAt: { $gte: since } }),
   countCompletedByUser: (userId: Types.ObjectId) => RunModel.countDocuments({ userId, status: "completed" }),
-  /** Quanti giocatori hanno completato ogni tappa (rarità delle carte). */
   stopCompletionCounts: (routeIds: Types.ObjectId[]) =>
     RunModel.aggregate<{ _id: { routeId: Types.ObjectId; stopId: string }; n: number }>([
       { $match: { routeId: { $in: routeIds } } },
@@ -30,7 +29,6 @@ export const RunRepository = {
 export const EventRepository = {
   find: (id: string) => ProcessedEventModel.findById(id),
   record: (data: Record<string, unknown>) => ProcessedEventModel.create(data),
-  /** Ultimo evento accettato con posizione, per la verifica cinematica. */
   lastLocated: (userId: Types.ObjectId) =>
     ProcessedEventModel.findOne({ userId, status: "accepted", "location.lat": { $exists: true } }).sort({
       createdAt: -1,

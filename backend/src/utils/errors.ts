@@ -1,4 +1,3 @@
-/** Errore applicativo tradotto in risposta HTTP dal middleware degli errori. */
 export class AppError extends Error {
   readonly status: number;
   readonly code: string;

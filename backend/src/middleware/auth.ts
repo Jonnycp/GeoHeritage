@@ -12,7 +12,6 @@ declare module "express-serve-static-core" {
   }
 }
 
-/** Autenticazione basata su token (JWT Bearer) + sessione revocabile. */
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -34,7 +33,6 @@ export const requireRole =
     next();
   };
 
-/** L'area ente è utilizzabile solo dopo la validazione degli admin. */
 export function requireApprovedEnte(req: Request, _res: Response, next: NextFunction) {
   const status = req.user?.ente?.status;
   if (req.user?.role !== "ente") return next(forbidden());

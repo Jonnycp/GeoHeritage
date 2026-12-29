@@ -5,7 +5,6 @@ export const RouteRepository = {
   findById: (id: string) => (Types.ObjectId.isValid(id) ? RouteModel.findById(id) : null),
   findPublishedById: (id: string) =>
     Types.ObjectId.isValid(id) ? RouteModel.findOne({ _id: id, status: "published" }) : null,
-  /** Ricerca geospaziale sull'indice 2dsphere delle tappe. */
   findNearby: (lat: number, lng: number, radius: number, extraMatch: Record<string, unknown> = {}) => {
     const pipeline: PipelineStage[] = [
       {

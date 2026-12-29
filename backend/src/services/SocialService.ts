@@ -10,7 +10,6 @@ import { levelFromXp } from "./levels.ts";
 
 const pub = (u: UserDoc) => ({ id: String(u._id), nickname: u.nickname, avatarSeed: u.avatarSeed, level: levelFromXp(u.xp ?? 0).level });
 
-/** Lunedì 00:00 UTC della settimana corrente. */
 function weekStart() {
   const d = new Date();
   const day = (d.getUTCDay() + 6) % 7;
@@ -56,7 +55,6 @@ export const SocialService = {
       throw new AppError(409, "ALREADY_FRIENDS", "Siete già amici.");
     const existing = await SocialRepository.findBetween(user._id, target._id as Types.ObjectId);
     if (existing) {
-      // Se l'altro aveva già chiesto l'amicizia, la richiesta incrociata la accetta.
       if (String(existing.to) === String(user._id)) return this.answer(user, String(existing._id), true);
       return { status: "pending" as const };
     }
