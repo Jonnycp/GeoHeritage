@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@iconify/react";
 
 export interface StoryCardProps {
   stepNumber: number;
@@ -130,7 +131,7 @@ export default function StoryCard({
       {/* Badge arancione sopra la card */}
       <div className="mb-2.5 flex shrink-0">
         <span className="inline-flex items-center rounded-full border-2 border-white bg-primary px-3.5 py-1 text-xs font-extrabold tracking-wide text-white uppercase shadow-soft">
-          TAPPA {stepNumber} · {categoryLabel}
+          TAPPA {stepNumber} - {categoryLabel}
         </span>
       </div>
 
@@ -138,9 +139,9 @@ export default function StoryCard({
       <article
         ref={scrollRef}
         onScroll={checkIfAtBottom}
-        className="overflow-y-auto rounded-[28px] bg-white p-5 pb-6 shadow-soft"
+        className="overflow-y-auto rounded-3xl bg-white p-5 pb-6 shadow-soft"
       >
-        <h1 className="text-2xl font-extrabold leading-tight text-text">
+        <h1 className="text-2xl leading-tight text-text">
           {title}
         </h1>
 
@@ -150,20 +151,11 @@ export default function StoryCard({
 
         {/* Box curiosità "Lo sapevi?" (opzionale dal DB) */}
         {funFact && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl bg-[#fef3d6] p-3.5 text-sm leading-snug text-text/90">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          <div className="mt-4 flex items-start gap-3 rounded-2xl bg-alert/80 p-3.5 text-sm leading-snug text-text/90">
+            <Icon
+              icon="lucide:lightbulb"
               className="mt-0.5 h-5 w-5 shrink-0 text-[#c96a21]"
-            >
-              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
-              <path d="M9 18h6" />
-              <path d="M10 22h4" />
-            </svg>
+            />
             <p>{funFact}</p>
           </div>
         )}
@@ -203,28 +195,9 @@ export default function StoryCard({
               className="inline-flex items-center gap-2 rounded-full bg-[#e2f5f2] px-4 py-2.5 text-sm font-bold text-secondary-darker transition-transform active:scale-95"
             >
               {isPlaying ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="h-4 w-4 shrink-0"
-                >
-                  <rect x="6" y="4" width="4" height="16" rx="1" />
-                  <rect x="14" y="4" width="4" height="16" rx="1" />
-                </svg>
+                <Icon icon="lucide:pause" className="h-4 w-4 shrink-0" />
               ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4 shrink-0"
-                >
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </svg>
+                <Icon icon="lucide:volume-2" className="h-4 w-4 shrink-0 stroke-[2.2]" />
               )}
               <span className="tabular-nums">
                 {isPlaying ? "In riproduzione" : "Ascolta la storia"} ·{" "}
