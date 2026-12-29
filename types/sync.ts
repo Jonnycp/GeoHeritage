@@ -1,4 +1,4 @@
-import type { GameEvent } from "./src/game.ts";
+import type { GameEvent } from "./game.ts";
 
 export type OutboxStatus = "pending" | "syncing" | "synced" | "rejected";
 
