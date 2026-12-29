@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import PageHeader from "../components/ui/PageHeader";
-import SettingsRow from "../components/ui/SettingsRow";
-import ToggleSwitch from "../components/ui/ToggleSwitch";
-import ExitConfirmModal from "../components/ui/ExitConfirmModal";
+import PageHeader from "../../components/ui/PageHeader";
+import SettingsRow from "../../components/ui/SettingsRow";
+import ToggleSwitch from "../../components/ui/ToggleSwitch";
+import ExitConfirmModal from "../../components/ui/ExitConfirmModal";
 
 export type AppLanguage = "it" | "en";
 

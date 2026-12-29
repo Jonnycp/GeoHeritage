@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import PageHeader from "../components/ui/PageHeader";
-import CircleIconButton from "../components/ui/CircleIconButton";
-import FriendCard, { type FriendItem } from "../components/ui/FriendCard";
+import PageHeader from "../../components/ui/PageHeader";
+import CircleIconButton from "../../components/ui/CircleIconButton";
+import FriendCard, { type FriendItem } from "../../components/social/FriendCard";
+import { MOCK_FRIENDS, MOCK_REQUESTS } from "../../data/mockFriends";
 
 export interface FriendRequestItem {
   id: string | number;
@@ -14,84 +15,14 @@ export interface FriendRequestItem {
 }
 
 export interface FriendsPageProps {
-  initialFriends?: FriendItem[];
-  initialRequests?: FriendRequestItem[];
   inviteUrl?: string;
   onAcceptRequest?: (id: string | number) => void;
   onDeclineRequest?: (id: string | number) => void;
   onSelectFriend?: (friend: FriendItem) => void;
 }
 
-const MOCK_FRIENDS: FriendItem[] = [
-  {
-    id: 1,
-    name: "Giulia",
-    nickname: "giulia_bari",
-    avatarColor: "#f06565",
-    isPlaying: true,
-    currentRouteName: "Il borgo murattiano",
-    points: 1105,
-  },
-  {
-    id: 2,
-    name: "Sofia",
-    nickname: "sofi_tavola",
-    avatarColor: "#26b59f",
-    isPlaying: true,
-    currentRouteName: "Bari a tavola",
-    points: 1240,
-  },
-  {
-    id: 3,
-    name: "Marco",
-    nickname: "marco99",
-    avatarColor: "#214459",
-    isPlaying: false,
-    lastSeenLabel: "Ieri",
-    points: 610,
-  },
-  {
-    id: 4,
-    name: "Davide",
-    nickname: "dave_exp",
-    avatarColor: "#8b72e8",
-    isPlaying: false,
-    lastSeenLabel: "3 giorni fa",
-    points: 980,
-  },
-  {
-    id: 5,
-    name: "Elena",
-    nickname: "elena_geo",
-    avatarColor: "#f38b47",
-    isPlaying: false,
-    lastSeenLabel: "1 settimana fa",
-    points: 820,
-  },
-];
-
-const MOCK_REQUESTS: FriendRequestItem[] = [
-  {
-    id: 101,
-    name: "Daniele",
-    nickname: "dani_petti",
-    avatarColor: "#26b59f",
-    points: 740,
-    sentAtLabel: "2 ore fa",
-  },
-  {
-    id: 102,
-    name: "Federica",
-    nickname: "fede_mk",
-    avatarColor: "#f06565",
-    points: 490,
-    sentAtLabel: "Ieri",
-  },
-];
 
 export default function Friends({
-  initialFriends = MOCK_FRIENDS,
-  initialRequests = MOCK_REQUESTS,
   inviteUrl = window.location.origin,
   onAcceptRequest,
   onDeclineRequest,
@@ -99,8 +30,8 @@ export default function Friends({
 }: FriendsPageProps) {
   const navigate = useNavigate();
 
-  const [friends, setFriends] = useState<FriendItem[]>(initialFriends);
-  const [requests, setRequests] = useState<FriendRequestItem[]>(initialRequests);
+  const [friends, setFriends] = useState<FriendItem[]>(MOCK_FRIENDS);
+  const [requests, setRequests] = useState<FriendRequestItem[]>(MOCK_REQUESTS);
   const [activeTab, setActiveTab] = useState<"friends" | "requests">("friends");
   const [searchQuery, setSearchQuery] = useState("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);

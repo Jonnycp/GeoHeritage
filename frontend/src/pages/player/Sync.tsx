@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import PageHeader from "../components/ui/PageHeader";
+import PageHeader from "../../components/ui/PageHeader";
 import SyncQueueCard, {
   type PendingSyncItem,
-} from "../components/ui/SyncQueueCard";
+} from "../../components/ui/SyncQueueCard";
 
-import gabbianoFelice from "../../assets/mascot/gabbianoFelice.svg";
+import gabbianoFelice from "../../../assets/mascot/gabbianoFelice.svg";
 
 export interface SyncPageProps {
   initialItems?: PendingSyncItem[];
