@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
+import confetti from "canvas-confetti";
 import StageRewardCard from "../ui/StageRewardCard";
 import UnlockedBadgeBanner from "../ui/UnlockedBadgeBanner";
-import FireworksCanvas from "../ui/FireworksCanvas";
 import MetricPill from "../ui/MetricPill";
 import Button from "../ui/Button";
 import Mascot from "../brand/Mascot";
 import { calculateStars } from "../../utils/gameUtils";
+
+const CELEBRATION_COLORS = ["#ff8a3d", "#f9c835", "#22b8a5", "#f05d67", "#ffffff"];
 
 export interface StageVictoryData {
   headline?: string;
@@ -47,8 +49,20 @@ export default function VictoryGame({
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setStarsVisible(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
+    if (starsEarned > 0) {
+      confetti({
+        particleCount: starsEarned === 3 ? 80 : 45,
+        spread: 75,
+        origin: { y: 0.25 },
+        colors: CELEBRATION_COLORS,
+        disableForReducedMotion: true,
+      });
+    }
+    return () => {
+      cancelAnimationFrame(id);
+      confetti.reset();
+    };
+  }, [starsEarned]);
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-linear-to-b from-[#fdf6d8] via-[#f5f6e3] to-[#e4f3e7]">
@@ -63,12 +77,6 @@ export default function VictoryGame({
           WebkitMaskImage:
             "radial-gradient(circle at 50% 34%, black 0%, rgba(0,0,0,0.45) 48%, transparent 78%)",
         }}
-      />
-
-      <FireworksCanvas
-        active={starsEarned > 0}
-        intensity={starsEarned === 3 ? "high" : "normal"}
-        className="z-5"
       />
 
       <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 pt-11 pb-3">
