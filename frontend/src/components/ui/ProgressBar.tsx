@@ -1,4 +1,4 @@
-const ProgressBar = ({ progress, className }: { progress: number; className?: string }) => {
+const ProgressBar = ({ progress, className = "" }: { progress: number; className?: string }) => {
   return (
     <div
       role="progressbar"

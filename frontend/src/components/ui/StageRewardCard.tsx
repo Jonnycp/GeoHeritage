@@ -15,7 +15,7 @@ export default function StageRewardCard({
 }: StageRewardCardProps) {
   return (
     <div
-      className={`w-[210px] rotate-[3deg] rounded-[26px] bg-white p-3.5 text-center shadow-[0_14px_32px_rgba(15,23,42,0.12)] ${className}`}
+      className={`w-[210px] rotate-3 rounded-[26px] bg-white p-3.5 text-center shadow-[0_14px_32px_rgba(15,23,42,0.12)] ${className}`}
     >
       <div className="aspect-square w-full overflow-hidden rounded-[18px] bg-[#bfe3ee]">
         <img

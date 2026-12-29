@@ -1,3 +1,5 @@
+import { Icon } from "@iconify/react";
+
 interface CameraControlsBarProps {
   onOpenGallery: () => void;
   onCapture: () => void;
@@ -20,19 +22,7 @@ export default function CameraControlsBar({
         aria-label="Scegli foto dalla galleria"
         className="flex h-13 w-13 cursor-pointer items-center justify-center rounded-2xl border-2 border-white/75 bg-white/20 text-white transition-transform active:scale-95"
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6"
-        >
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <circle cx="9" cy="9" r="1.5" />
-          <path d="m21 15-4.5-4.5a1.5 1.5 0 0 0-2.1 0L6 19" />
-        </svg>
+        <Icon icon="lucide:image" className="h-6 w-6" />
       </button>
 
       {/* Bottone Scatta */}
@@ -57,20 +47,7 @@ export default function CameraControlsBar({
         aria-label="Cambia fotocamera"
         className="flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-white/90 text-text shadow-soft transition-transform active:scale-95"
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6"
-        >
-          <path d="m17 4 3 3-3 3" />
-          <path d="M20 7H9a4 4 0 0 0-4 4" />
-          <path d="m7 20-3-3 3-3" />
-          <path d="M4 17h11a4 4 0 0 0 4-4" />
-        </svg>
+        <Icon icon="lucide:refresh-cw" className="h-6 w-6 stroke-[2.2]" />
       </button>
     </div>
   );

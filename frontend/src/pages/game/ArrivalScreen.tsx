@@ -1,6 +1,7 @@
 import { Icon } from "@iconify/react";
 import gabbianoFelice from "../../../assets/mascot/gabbianoFelice.svg";
 import type { RouteStop } from "../../data/routes";
+import Button from "../../components/ui/Button";
 
 interface ArrivalScreenProps {
   stop: RouteStop;
@@ -82,13 +83,9 @@ export default function ArrivalScreen({
         </div>
 
         <div className="relative z-10 mt-2 w-full">
-          <button
-            type="button"
-            onClick={onDiscoverStory}
-            className="w-full rounded-full bg-primary py-3.5 font-title text-lg font-bold text-white shadow-[0_6px_0_var(--color-primary-darker)] transition active:translate-y-1 active:shadow-none"
-          >
+          <Button type="button" onClick={onDiscoverStory}>
             Scopri la storia
-          </button>
+          </Button>
         </div>
       </div>
     </section>
