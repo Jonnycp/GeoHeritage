@@ -7,10 +7,12 @@ import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import OtpField from "../../components/auth/OtpField";
 import { api, enteRepository } from "../../composition";
+import TabPills from "../../components/layout/TabPills";
 
 type AuthTab = "login" | "register";
 
-const emailOk = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+const emailOk = (value: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 const useCooldown = (seconds = 30) => {
   const [left, setLeft] = useState(0);
@@ -43,7 +45,9 @@ export default function EnteAuth() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [accountStatus, setAccountStatus] = useState<"pending" | "rejected" | null>(null);
+  const [accountStatus, setAccountStatus] = useState<
+    "pending" | "rejected" | null
+  >(null);
   const cooldown = useCooldown();
 
   const loginValid = emailOk(email);
@@ -125,7 +129,9 @@ export default function EnteAuth() {
       if (session.user.ente?.status === "approved") {
         navigate("/ente");
       } else {
-        setAccountStatus(session.user.ente?.status === "rejected" ? "rejected" : "pending");
+        setAccountStatus(
+          session.user.ente?.status === "rejected" ? "rejected" : "pending",
+        );
         setStep("pending");
       }
     } catch (verifyError) {
@@ -141,7 +147,7 @@ export default function EnteAuth() {
 
   return (
     <div className="flex min-h-dvh w-full items-center justify-center bg-[#f4faf9] p-4 sm:p-8">
-      <div className="grid w-full max-w-[960px] overflow-hidden rounded-[28px] bg-white shadow-soft md:grid-cols-[0.95fr_1.05fr]">
+      <div className="grid w-full max-w-240 overflow-hidden rounded-[28px] bg-white shadow-soft md:grid-cols-[0.95fr_1.05fr]">
         {/* Colonna sinistra: brand e mascotte */}
         <section className="flex flex-col justify-between bg-linear-to-b from-[#cde8f0] via-[#d7eff3] to-[#e4f5f2] p-8 sm:p-10">
           <div>
@@ -170,38 +176,17 @@ export default function EnteAuth() {
         {/* Colonna destra: switcher Accedi / Registra il tuo ente */}
         <section className="flex flex-col justify-center bg-white p-7 sm:p-10">
           {/* Segmented switcher */}
-          <div
-            role="tablist"
-            aria-label="Modalità di accesso ente"
-            className="mb-7 grid grid-cols-2 rounded-full bg-[#f0f5f7] p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "login"}
-              onClick={() => switchTab("login")}
-              className={`rounded-full px-4 py-2.5 text-sm font-extrabold transition-all ${
-                tab === "login"
-                  ? "bg-secondary text-white shadow-soft"
-                  : "text-text hover:text-secondary-darker"
-              }`}
-            >
-              Accedi
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "register"}
-              onClick={() => switchTab("register")}
-              className={`rounded-full px-4 py-2.5 text-sm font-extrabold transition-all ${
-                tab === "register"
-                  ? "bg-secondary text-white shadow-soft"
-                  : "text-text hover:text-secondary-darker"
-              }`}
-            >
-              Registra il tuo ente
-            </button>
-          </div>
+          <TabPills
+            tabs={[
+              { id: "login", label: "Accedi" },
+              { id: "register", label: "Registra il tuo ente" },
+            ]}
+            activeTab={tab}
+            setActiveTab={switchTab}
+            variant="muted"
+            ariaLabel="Modalità di accesso ente"
+            className="mb-7"
+          />
 
           {step === "otp" && (
             <div className="flex flex-col items-center gap-4 text-center">
@@ -275,13 +260,17 @@ export default function EnteAuth() {
                 Richiesta ricevuta!
               </h2>
               <p className="max-w-sm text-sm font-semibold text-text-darker">
-                {accountStatus === "rejected"
-                  ? "La richiesta dell'ente non è stata approvata. Contatta il supporto per maggiori informazioni."
-                  : <>Stiamo verificando i dati di{" "}
+                {accountStatus === "rejected" ? (
+                  "La richiesta dell'ente non è stata approvata. Contatta il supporto per maggiori informazioni."
+                ) : (
+                  <>
+                    Stiamo verificando i dati di{" "}
                     <strong className="text-text">
                       {publicName || "il tuo ente"}
                     </strong>
-                    . Potrai accedere alla dashboard dopo l&apos;approvazione.</>}
+                    . Potrai accedere alla dashboard dopo l&apos;approvazione.
+                  </>
+                )}
               </p>
               <Button
                 type="button"
