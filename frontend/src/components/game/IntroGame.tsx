@@ -1,7 +1,7 @@
 import { useState } from "react";
 import GameTopBar from "./GameTopBar";
 import GameExitModal from "./GameExitModal";
-import StoryCard from "../ui/StoryCard";
+import StoryCard from "./StoryCard";
 import Button from "../ui/Button";
 import Mascot from "../brand/Mascot";
 

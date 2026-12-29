@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import confetti from "canvas-confetti";
-import StageRewardCard from "../ui/StageRewardCard";
-import UnlockedBadgeBanner from "../ui/UnlockedBadgeBanner";
+import StageRewardCard from "./StageRewardCard";
+import UnlockedBadgeBanner from "./UnlockedBadgeBanner";
 import MetricPill from "../ui/MetricPill";
 import Button from "../ui/Button";
 import Mascot from "../brand/Mascot";
