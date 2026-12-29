@@ -158,3 +158,148 @@ async function recentPlayers(routeIds: Types.ObjectId[]) {
   const seed = new Map(users.map((u) => [String(u._id), u.avatarSeed]));
   return new Map(rows.map((r) => [String(r._id), r.users.map((u) => ({ id: String(u), avatarSeed: seed.get(String(u)) ?? "?" }))]));
 }
+
+export const RouteService = {
+  async summaries(routes: (RouteDoc & { distanceMeters?: number })[]): Promise<RouteSummary[]> {
+    const entes = await enteInfo(routes.map((r) => r.enteId as Types.ObjectId));
+    const players = await recentPlayers(routes.map((r) => r._id));
+    return routes.map((r) => ({
+      id: String(r._id),
+      title: r.title,
+      description: r.description ?? "",
+      ...(r.imageUrl ? { imageUrl: r.imageUrl } : {}),
+      area: r.area ?? "",
+      ente: entes.get(String(r.enteId)) ?? { id: String(r.enteId), name: "Ente", avatarSeed: "ente" },
+      durationMinutes: r.durationMinutes ?? 60,
+      distanceKm: r.distanceKm ?? 0,
+      difficulty: (r.difficulty ?? "facile") as RouteSummary["difficulty"],
+      rating: r.ratingsCount ? Math.round((r.ratingSum / r.ratingsCount) * 10) / 10 : 0,
+      ratingsCount: r.ratingsCount ?? 0,
+      plays: r.plays ?? 0,
+      recentPlayers: players.get(String(r._id)) ?? [],
+      ...(r.badge ? { badge: r.badge } : {}),
+      stopsCount: r.stops.length,
+      stops: r.stops.map((s) => ({
+        id: s.id,
+        order: s.order ?? 0,
+        name: s.name ?? "",
+        shortName: s.shortName || s.name || "",
+        lat: s.lat ?? 0,
+        lng: s.lng ?? 0,
+        color: (s.color ?? "secondary") as Stop["color"],
+        landmarkType: (s.landmarkType ?? "square") as Stop["landmarkType"],
+      })),
+      ...(r.distanceMeters !== undefined ? { distanceMeters: Math.round(r.distanceMeters) } : {}),
+      ...(r.publishedAt ? { publishedAt: new Date(r.publishedAt).toISOString() } : {}),
+      version: r.version ?? 1,
+    }));
+  },
+
+  async nearby(lat: number, lng: number, radius = gameRules.nearbyRadiusMeters, filter?: string, userFriends: Types.ObjectId[] = []) {
+    const match: Record<string, unknown> = {};
+    if (filter === "new") match.publishedAt = { $gte: new Date(Date.now() - 30 * 24 * 3600 * 1000) };
+    if (filter === "friends") {
+      const ids = await RunModel.distinct("routeId", { userId: { $in: userFriends } });
+      match._id = { $in: ids };
+    }
+    const rows = (await RouteRepository.findNearby(lat, lng, radius, match)) as (RouteDoc & { distanceMeters: number })[];
+    return this.summaries(rows);
+  },
+
+  async byIds(ids: string[]) {
+    const valid = ids.filter((id) => Types.ObjectId.isValid(id));
+    const rows = await RouteRepository.findPublished({ _id: { $in: valid } });
+    return this.summaries(rows as unknown as RouteDoc[]);
+  },
+
+  async summary(id: string) {
+    const r = await RouteRepository.findPublishedById(id);
+    if (!r) throw notFound("Percorso");
+    return (await this.summaries([r as unknown as RouteDoc]))[0]!;
+  },
+
+  /** Pacchetto culturale completo per il download offline (dati + elenco media). */
+  async package(id: string, isOwnerPreview = false): Promise<RoutePackage> {
+    const r = (isOwnerPreview ? await RouteRepository.findById(id) : await RouteRepository.findPublishedById(id)) as unknown as RouteDoc | null;
+    if (!r) throw notFound("Percorso");
+    const [summary] = await this.summaries([r]);
+    const stops = r.stops.map((s) => toStop(r, s));
+    const mediaUrls = new Set<string>();
+    if (r.imageUrl) mediaUrls.add(r.imageUrl);
+    for (const s of stops) {
+      if (s.imageUrl) mediaUrls.add(s.imageUrl);
+      if (s.card.imageUrl) mediaUrls.add(s.card.imageUrl);
+      if (s.story.audioUrl) mediaUrls.add(s.story.audioUrl);
+      for (const c of s.challenges) if (c.type === "detail" && c.referenceImageUrl) mediaUrls.add(c.referenceImageUrl);
+    }
+    const { stops: _ignored, distanceMeters: _d, ...rest } = summary!;
+    return {
+      ...rest,
+      stops,
+      finale: toFinale(r),
+      answerSalt: r.answerSalt,
+      mediaUrls: [...mediaUrls],
+      bbox: bbox(stops),
+      sizeBytesEstimate: 2_000_000 + mediaUrls.size * 250_000,
+    };
+  },
+
+  // ----- Authoring (area ente) -----
+  toDraft(r: RouteDoc): EnteRouteDraft {
+    return {
+      id: String(r._id),
+      title: r.title,
+      description: r.description ?? "",
+      area: r.area ?? "",
+      ...(r.imageUrl ? { imageUrl: r.imageUrl } : {}),
+      difficulty: (r.difficulty ?? "facile") as EnteRouteDraft["difficulty"],
+      durationMinutes: r.durationMinutes ?? 60,
+      status: r.status as EnteRouteDraft["status"],
+      stops: r.stops.map((s) => ({
+        ...toStop(r, s),
+        challenges: (s.challenges ?? []).map((c) => JSON.parse(JSON.stringify(c))),
+      })) as EnteRouteDraft["stops"],
+      finale: {
+        type: (r.finale?.type ?? "chest") as EnteRouteDraft["finale"]["type"],
+        points: r.finale?.points ?? 100,
+        ...(r.finale?.bossName ? { bossName: r.finale.bossName } : {}),
+        bossQuestions: (r.finale?.bossQuestions ?? []).map((q) => JSON.parse(JSON.stringify(q))),
+      },
+      updatedAt: r.updatedAt?.toISOString(),
+    };
+  },
+
+  /** Normalizza una bozza dell'ente in documento Mongo (id stabili, geometria, distanza). */
+  fromDraft(d: EnteRouteDraft) {
+    const id = () => randomToken(6);
+    const stops = d.stops.map((s, i) => ({
+      ...s,
+      id: s.id || id(),
+      order: i + 1,
+      shortName: s.shortName || s.name,
+      challenges: s.challenges.map((c) => ({ ...c, id: c.id || id() })),
+    }));
+    return {
+      title: d.title,
+      description: d.description,
+      area: d.area,
+      imageUrl: d.imageUrl,
+      difficulty: d.difficulty,
+      durationMinutes: d.durationMinutes,
+      stops,
+      finale: {
+        type: d.finale.type,
+        points: d.finale.points,
+        bossName: d.finale.bossName,
+        bossQuestions: (d.finale.bossQuestions ?? []).map((q) => ({ ...q, id: q.id || id() })),
+      },
+      distanceKm: pathLengthKm(stops),
+      ...(stops.length
+        ? { location: { type: "MultiPoint", coordinates: stops.map((s) => [s.lng, s.lat]) } }
+        : { location: undefined }),
+    };
+  },
+
+  newSalt: () => randomToken(16),
+  model: RouteModel,
+};
