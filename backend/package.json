@@ -13,6 +13,7 @@
     "seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts",
     "ente": "tsx --env-file-if-exists=.env src/scripts/ente-admin.ts",
     "approve-ente": "tsx --env-file-if-exists=.env src/scripts/approveEnte.ts",
+    "generate-secret": "tsx src/utils/generateSecret.ts",
     "test": "node --test --import tsx \"src/**/*.test.ts\""
   },
   "license": "ISC",
