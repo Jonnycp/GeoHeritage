@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
 import PageHeader from "../../components/layout/PageHeader";
-import SettingsRow from "../../components/ui/SettingsRow";
+import SettingsRow from "../../components/profile/SettingsRow";
 import ToggleSwitch from "../../components/ui/ToggleSwitch";
 import Toast from "../../components/ui/Toast";
 
