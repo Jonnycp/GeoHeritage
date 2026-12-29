@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import PageHeader from "../../components/ui/PageHeader";
+import PageHeader from "../../components/layout/PageHeader";
 import SettingsRow from "../../components/ui/SettingsRow";
 import ToggleSwitch from "../../components/ui/ToggleSwitch";
 import ExitConfirmModal from "../../components/ui/ExitConfirmModal";

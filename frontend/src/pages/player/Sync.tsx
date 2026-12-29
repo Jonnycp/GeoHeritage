@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import PageHeader from "../../components/ui/PageHeader";
+import PageHeader from "../../components/layout/PageHeader";
 import SyncQueueCard, {
   type PendingSyncItem,
 } from "../../components/ui/SyncQueueCard";
