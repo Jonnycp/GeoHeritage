@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import MapGL, { Layer, Source, type MapRef } from "react-map-gl/maplibre";
+import type { GeofenceState } from "@geoheritage/types";
 import { MAP_STYLE_URL } from "../../components/map/mapStyle";
 import { Icon } from "@iconify/react";
 import Button from "../../components/ui/Button";
@@ -13,6 +14,14 @@ import UserPosition from "../../components/map/UserPosition";
 import GeolocalizeButton from "../../components/map/GeolocalizeButton";
 import GameExitModal from "../../components/game/GameExitModal";
 import ProgressBar from "../../components/ui/ProgressBar";
+import MetricPill from "../../components/ui/MetricPill";
+import { useGeolocation } from "../../hooks/useGeolocation";
+import {
+  calculateBearingDeg,
+  formatDistance,
+  haversineMeters,
+  stepGeofenceHysteresis,
+} from "../../utils/geo";
 
 interface RouteProgress {
   completedStops: number;
@@ -20,11 +29,7 @@ interface RouteProgress {
   starsByStopId: Record<number, number>;
 }
 
-type GeofenceState = "INACTIVE" | "BUFFER" | "ACTIVE";
-
 const PROGRESS_STORAGE_KEY = "geoheritage:route-progress";
-const T_ENTER_METERS = 20;
-const T_EXIT_METERS = 25;
 
 function getDefaultProgress(
   routeId: number,
@@ -63,47 +68,10 @@ function loadRouteProgress(routeId: number, totalStops: number): RouteProgress {
   }
 }
 
-function haversineMeters(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const earthRadius = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function calculateBearingDeg(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const toDeg = (rad: number) => (rad * 180) / Math.PI;
-  const dLng = toRad(lng2 - lng1);
-  const y = Math.sin(dLng) * Math.cos(toRad(lat2));
-  const x =
-    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
-    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLng);
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
-
 function formatClock(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
-function formatDistance(meters: number): string {
-  if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
 }
 
 function getNavigationHint(
@@ -144,17 +112,10 @@ export default function GameMode() {
   // Timer sessione di gioco (in secondi)
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
-  const [userCoords, setUserCoords] = useState<{
-    lat: number;
-    lng: number;
-  } | null>(null);
+  const { coords: userCoords, error: gpsError } = useGeolocation();
   const [isMapLoaded, setIsMapLoaded] = useState(false);
-  const [gpsError, setGpsError] = useState<string | null>(() =>
-    "geolocation" in navigator
-      ? null
-      : "Geolocalizzazione non supportata dal browser.",
-  );
   const [geofenceState, setGeofenceState] = useState<GeofenceState>("INACTIVE");
+  const [isSimulatingArrival, setIsSimulatingArrival] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showArrivalScreen, setShowArrivalScreen] = useState(false);
   const arrivalNotifiedRef = useRef(false);
@@ -185,30 +146,6 @@ export default function GameMode() {
   }, []);
 
   useEffect(() => {
-    if (!("geolocation" in navigator)) return;
-
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        setGpsError(null);
-        setUserCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-      },
-      (err) => {
-        setGpsError(
-          err.code === err.PERMISSION_DENIED
-            ? "Permesso GPS negato: abilitalo per tracciare gli spostamenti."
-            : "Segnale GPS in attesa...",
-        );
-      },
-      { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 },
-    );
-
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, []);
-
-  useEffect(() => {
     if (!isMapLoaded || !userCoords || hasCenteredOnUserRef.current) return;
     if (!mapRef.current) return;
 
@@ -223,32 +160,26 @@ export default function GameMode() {
   const distanceMeters = useMemo(() => {
     if (!userCoords || !nextStop) return null;
     return haversineMeters(
-      userCoords.lat,
-      userCoords.lng,
-      nextStop.lat,
-      nextStop.lng,
+      userCoords,
+      nextStop,
     );
   }, [userCoords, nextStop]);
 
   const bearingDeg = useMemo(() => {
     if (!userCoords || !nextStop) return null;
     return calculateBearingDeg(
-      userCoords.lat,
-      userCoords.lng,
-      nextStop.lat,
-      nextStop.lng,
+      userCoords,
+      nextStop,
     );
   }, [userCoords, nextStop]);
 
   // Macchina a stati finiti con isteresi (T_enter = 20m, T_exit = 25m) come da architettura
   useEffect(() => {
-    if (distanceMeters === null) return;
-    setGeofenceState((prev) => {
-      if (distanceMeters < T_ENTER_METERS) return "ACTIVE";
-      if (distanceMeters > T_EXIT_METERS) return "INACTIVE";
-      return prev === "INACTIVE" ? "INACTIVE" : "BUFFER";
-    });
-  }, [distanceMeters]);
+    if (distanceMeters === null || isSimulatingArrival) return;
+    setGeofenceState((prev) =>
+      stepGeofenceHysteresis(prev, distanceMeters),
+    );
+  }, [distanceMeters, isSimulatingArrival]);
 
   useEffect(() => {
     if (geofenceState === "INACTIVE") {
@@ -380,30 +311,30 @@ export default function GameMode() {
     <main className="relative flex h-dvh w-full flex-col">
       <div className="relative z-20 shrink-0 bg-bg pb-3">
         <header className="flex items-center gap-3 px-4 pt-7 pb-3">
-          <Button
-            className="tabular-nums flex-1 disabled:shadow-soft disabled:opacity-100"
-            disabled
-            variant="pill"
-            onClick={() => setShowExitConfirm(true)}
-            aria-label="Esci dalla partita"
-          >
-            <Icon
-              icon="lucide:clock"
-              className="h-4 w-4 shrink-0 text-primary"
-            />
-            {formatClock(elapsedSeconds)}
-          </Button>
-          <Button
-            className="flex-1 disabled:shadow-soft disabled:opacity-100"
-            variant="pill"
-            disabled
-          >
-            <Icon
-              icon="lucide:map-pin"
-              className="h-4 w-4 shrink-0 text-secondary"
-            />
-            {completedCount} / {totalStops}
-          </Button>
+          <MetricPill
+            layout="pill"
+            icon={
+              <Icon
+                icon="lucide:clock"
+                className="h-4 w-4 shrink-0 text-primary"
+              />
+            }
+            value={formatClock(elapsedSeconds)}
+            label="Tempo di gioco"
+            className="flex-1 tabular-nums"
+          />
+          <MetricPill
+            layout="pill"
+            icon={
+              <Icon
+                icon="lucide:map-pin"
+                className="h-4 w-4 shrink-0 text-secondary"
+              />
+            }
+            value={`${completedCount} / ${totalStops}`}
+            label="Tappe completate"
+            className="flex-1"
+          />
           <Button
             className="flex-1 text-[#d94848]"
             variant="pill"
@@ -605,6 +536,18 @@ export default function GameMode() {
                       </span>
                     </div>
                   )}
+                  <Button
+                    type="button"
+                    variant="pill"
+                    className="mt-2 w-full text-secondary-darker"
+                    onClick={() => {
+                      setIsSimulatingArrival(true);
+                      setGeofenceState("ACTIVE");
+                    }}
+                  >
+                    <Icon icon="lucide:map-pin-check" className="h-4 w-4" />
+                    Simula arrivo
+                  </Button>
                 </>
               ) : (
                 <div className="text-center py-2">
