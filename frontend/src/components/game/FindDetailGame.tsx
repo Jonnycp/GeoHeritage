@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import DetailMissionCard from "./DetailMissionCard";
 import GameExitModal from "./GameExitModal";
+import Mascot from "../brand/Mascot";
 import CameraControlsBar from "../ui/CameraControlsBar";
 import Button from "../ui/Button";
 import {
@@ -18,7 +19,6 @@ import {
   supportsTorch,
 } from "../../utils/camera";
 import type { GameChallengeResult } from "../../utils/gameUtils";
-import gabbianoMascot from "../../../assets/mascot/gabbianoFelice.svg";
 
 export interface FindDetailData {
   id: string;
@@ -74,6 +74,10 @@ export default function FindDetailGame({
     function stopCurrentStream() {
       stopMediaStream(streamRef.current);
       streamRef.current = null;
+      if (videoRef.current) {
+        videoRef.current.pause();
+        videoRef.current.srcObject = null;
+      }
     }
 
     async function startCamera() {
@@ -82,6 +86,8 @@ export default function FindDetailGame({
       setCameraError(null);
       setTorchOn(false);
       setTorchSupported(false);
+
+      if (capturedImage) return;
 
       if (!navigator.mediaDevices?.getUserMedia) {
         setCameraError(
@@ -116,6 +122,12 @@ export default function FindDetailGame({
         setTorchSupported(supportsTorch(stream));
         setCameraReady(true);
       } catch (error) {
+        stopMediaStream(streamRef.current);
+        streamRef.current = null;
+        if (videoRef.current) {
+          videoRef.current.pause();
+          videoRef.current.srcObject = null;
+        }
         if (!cancelled) {
           setCameraError(getCameraErrorMessage(error));
         }
@@ -128,7 +140,7 @@ export default function FindDetailGame({
       cancelled = true;
       stopCurrentStream();
     };
-  }, [facingMode]);
+  }, [capturedImage, facingMode]);
 
   async function handleToggleTorch() {
     if (!torchSupported) return;
@@ -206,6 +218,20 @@ export default function FindDetailGame({
         matched: comparisonResult.matched,
       },
       photo: capturedImage,
+    });
+  }
+
+  function handleSkipChallenge() {
+    onComplete({
+      success: false,
+      points: 0,
+      elapsedMs: startedAtRef.current ? Date.now() - startedAtRef.current : 0,
+      answer: {
+        type: "detail",
+        similarity: comparisonResult?.score ?? 0,
+        matched: false,
+      },
+      photo: capturedImage ?? undefined,
     });
   }
 
@@ -290,15 +316,14 @@ export default function FindDetailGame({
           {detail.viewfinderHint}
         </div>
 
-        <div className="pointer-events-none absolute right-3 bottom-3 flex items-center gap-2">
-          <div className="rounded-full border-2 border-[#d4a55a] bg-[#fdf4df] px-3.5 py-1.5 text-xs font-extrabold text-text shadow-soft">
+        <div className="pointer-events-none absolute right-3 bottom-3">
+          <Mascot
+            variant="felice"
+            imgClassName="h-16 w-16! shrink-0 object-contain drop-shadow"
+            bubbleClassName="mb-0! rounded-full! border-2! px-3.5! py-1.5! text-xs! shadow-soft! before:hidden"
+          >
             {detail.mascotMessage}
-          </div>
-          <img
-            src={gabbianoMascot}
-            alt="Mascotte gabbiano"
-            className="h-16 w-16 object-contain drop-shadow"
-          />
+          </Mascot>
         </div>
       </main>
 
@@ -360,6 +385,18 @@ export default function FindDetailGame({
               </div>
             )}
           </div>
+
+          {((comparisonResult && !comparisonResult.matched) || mlError) && (
+            <Button
+              type="button"
+              variant="danger"
+              disabled={isAnalyzing}
+              onClick={handleSkipChallenge}
+              className="mb-3 py-2.5 text-sm"
+            >
+              Non lo trovo, salta la sfida
+            </Button>
+          )}
 
           <div className="flex gap-3 pb-4">
             {comparisonResult?.matched ? (
