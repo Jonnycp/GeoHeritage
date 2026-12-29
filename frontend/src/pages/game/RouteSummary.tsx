@@ -1,30 +1,46 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import FinalSelfieCamera from "../components/ui/FinalSelfieCamera";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { Icon } from "@iconify/react";
+import confetti from "canvas-confetti";
+import FinalSelfieCamera from "../../components/game/FinalSelfieCamera";
+import MetricPill from "../../components/ui/MetricPill";
+import Button from "../../components/ui/Button";
+import { getRouteById } from "../../data/routes";
 
-const CONFETTI_COLORS = ["#ff8a3d", "#f7c943", "#22b8a5", "#f36f78", "#fff"];
-const CONFETTI = Array.from({ length: 30 }, (_, index) => ({
-  left: `${(index * 37) % 100}%`,
-  delay: `${-((index * 7) % 26) / 10}s`,
-  duration: `${3.4 + (index % 6) * 0.35}s`,
-  width: `${7 + (index % 3) * 2}px`,
-  height: `${10 + (index % 4) * 2}px`,
-  color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
-}));
-
-const SUMMARY = {
-  routeName: "Tracce di San Nicola",
-  duration: "1h 24m",
-  points: 640,
-  stops: "5",
-};
+const CONFETTI_COLORS = ["#ff8a3d", "#f7c943", "#22b8a5", "#f36f78", "#ffffff"];
 
 export default function RouteSummary() {
+  const { id = "" } = useParams();
   const navigate = useNavigate();
+  const route = getRouteById(id);
+
+  const summary = {
+    routeName: route?.title ?? "Tracce di San Nicola",
+    duration: route ? `${route.durationMinutes}m` : "1h 24m",
+    points: 640, // TODO: sostituire con punti reali della run
+    stops: String(route?.stops.length ?? 5),
+  };
+
   const [rating, setRating] = useState(0);
   const [finalPhoto, setFinalPhoto] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isCameraOpen) return;
+
+    confetti({
+      particleCount: 70,
+      spread: 80,
+      origin: { y: 0.3 },
+      colors: CONFETTI_COLORS,
+      disableForReducedMotion: true,
+    });
+
+    return () => {
+      confetti.reset();
+    };
+  }, [isCameraOpen]);
 
   if (isCameraOpen) {
     return (
@@ -33,7 +49,7 @@ export default function RouteSummary() {
           setFinalPhoto(image);
           setIsCameraOpen(false);
         }}
-        onClose={() => navigate("/")}
+        onClose={() => setIsCameraOpen(false)}
       />
     );
   }
@@ -41,7 +57,7 @@ export default function RouteSummary() {
   async function handleShare() {
     const shareData = {
       title: "Percorso completato!",
-      text: `Ho completato ${SUMMARY.routeName} su GeoHeritage!`,
+      text: `Ho completato ${summary.routeName} su GeoHeritage!`,
       url: window.location.href,
     };
 
@@ -54,7 +70,7 @@ export default function RouteSummary() {
 
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(
-          `${shareData.text} ${shareData.url}`
+          `${shareData.text} ${shareData.url}`,
         );
         setActionMessage("Link copiato negli appunti, pronto da condividere!");
         return;
@@ -71,7 +87,7 @@ export default function RouteSummary() {
   function handleSaveToDiary() {
     navigate("/diario", {
       state: {
-        journeySummary: SUMMARY,
+        journeySummary: summary,
         rating,
         finalPhoto,
       },
@@ -79,45 +95,16 @@ export default function RouteSummary() {
   }
 
   return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-gradient-to-b from-[#fff0c4] via-[#f8f3d9] to-[#dcf2e6]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      >
-        {CONFETTI.map((piece, index) => (
-          <span
-            key={index}
-            className="summary-confetti-piece absolute top-0 rounded-[2px]"
-            style={{
-              left: piece.left,
-              animationDelay: piece.delay,
-              animationDuration: piece.duration,
-              width: piece.width,
-              height: piece.height,
-              backgroundColor: piece.color,
-            }}
-          />
-        ))}
-      </div>
-
+    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-linear-to-b from-[#fff0c4] via-[#f8f3d9] to-[#dcf2e6]">
       <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col overflow-y-auto px-5 pt-3 pb-5">
         <header className="relative flex shrink-0 flex-col items-center text-center">
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/home", { replace: true })}
             aria-label="Torna alla schermata principale"
-            className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/75 text-text shadow-soft transition-transform active:scale-95"
+            className="absolute top-0 right-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/75 text-text shadow-soft transition-transform active:scale-95"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              className="h-5 w-5"
-            >
-              <path d="m18 6-12 12M6 6l12 12" />
-            </svg>
+            <Icon icon="lucide:x" className="h-5 w-5 stroke-[2.5]" />
           </button>
 
           <div
@@ -144,11 +131,11 @@ export default function RouteSummary() {
             </svg>
           </div>
 
-          <h1 className="mt-1 text-[27px] font-extrabold leading-tight text-text">
+          <h1 className="mt-1 text-[27px] leading-tight text-text">
             Percorso completato!
           </h1>
           <p className="text-sm font-extrabold text-secondary-darker">
-            {SUMMARY.routeName}
+            {summary.routeName}
           </p>
         </header>
 
@@ -156,56 +143,23 @@ export default function RouteSummary() {
           aria-label="Statistiche del percorso"
           className="mt-4 grid shrink-0 grid-cols-3 gap-2"
         >
-          <SummaryStat
-            icon={
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                className="h-5 w-5"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-            }
+          <MetricPill
+            layout="stacked"
+            icon={<Icon icon="lucide:clock" className="h-5 w-5 text-primary" />}
             label="Tempo"
-            value={SUMMARY.duration}
-            color="text-primary"
+            value={summary.duration}
           />
-          <SummaryStat
-            icon={
-              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                <path
-                  d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.4l6.3-.9L12 2.8Z"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  fill="none"
-                />
-              </svg>
-            }
+          <MetricPill
+            layout="stacked"
+            icon={<Icon icon="lucide:star" className="h-5 w-5 text-primary" />}
             label="Punti"
-            value={String(SUMMARY.points)}
-            color="text-primary"
+            value={String(summary.points)}
           />
-          <SummaryStat
-            icon={
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5"
-              >
-                <path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
-                <path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />
-              </svg>
-            }
+          <MetricPill
+            layout="stacked"
+            icon={<Icon icon="lucide:trophy" className="h-5 w-5 text-secondary" />}
             label="Tappe conquistate"
-            value={SUMMARY.stops}
-            color="text-secondary"
+            value={summary.stops}
           />
         </section>
 
@@ -213,7 +167,9 @@ export default function RouteSummary() {
           type="button"
           onClick={() => setIsCameraOpen(true)}
           aria-label={
-            finalPhoto ? "Scatta di nuovo il selfie finale" : "Scatta il selfie finale"
+            finalPhoto
+              ? "Scatta di nuovo il selfie finale"
+              : "Scatta il selfie finale"
           }
           className="mx-auto mt-5 w-[190px] shrink-0 -rotate-2 rounded-[24px] bg-white p-2.5 pb-3 text-center shadow-[0_8px_20px_rgba(22,56,74,0.18)] transition-transform active:scale-[0.98]"
         >
@@ -243,23 +199,16 @@ export default function RouteSummary() {
                   />
                   <path d="M0 94h160v32H0z" fill="#f9e6b8" />
                 </svg>
-                <span className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-soft">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="h-4 w-4"
-                  >
-                    <path d="M4 7h3l2-2h6l2 2h3v12H4z" />
-                    <circle cx="12" cy="13" r="3" />
-                  </svg>
+                <span className="absolute right-2 bottom-2 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-soft">
+                  <Icon icon="lucide:camera" className="h-4 w-4" />
                 </span>
               </>
             )}
           </div>
           <span className="mt-1.5 block text-[10px] font-extrabold text-text">
-            {finalPhoto ? "Selfie finale · Tocca per rifare" : "Scatta il selfie finale"}
+            {finalPhoto
+              ? "Selfie finale · Tocca per rifare"
+              : "Scatta il selfie finale"}
           </span>
         </button>
 
@@ -267,10 +216,7 @@ export default function RouteSummary() {
           aria-labelledby="route-rating-title"
           className="mt-4 shrink-0 rounded-[22px] bg-white/80 px-4 py-3 text-center shadow-soft"
         >
-          <h2
-            id="route-rating-title"
-            className="text-sm font-extrabold text-text"
-          >
+          <h2 id="route-rating-title" className="text-sm text-text">
             Ti è piaciuto questo percorso?
           </h2>
           <div
@@ -288,14 +234,14 @@ export default function RouteSummary() {
                 onClick={() => setRating(value)}
                 className="rounded-lg p-0.5 transition-transform active:scale-90"
               >
-                <svg viewBox="0 0 24 24" className="h-8 w-8">
-                  <path
-                    d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.4l6.3-.9L12 2.8Z"
-                    fill={rating >= value ? "#f9c835" : "#fff"}
-                    stroke={rating >= value ? "#e5aa17" : "#d7d9d4"}
-                    strokeWidth="1.5"
-                  />
-                </svg>
+                <Icon
+                  icon="lucide:star"
+                  className={`h-8 w-8 stroke-[1.5] ${
+                    rating >= value
+                      ? "text-[#e5aa17] [&_path]:fill-[#f9c835]"
+                      : "text-[#d7d9d4] [&_path]:fill-white"
+                  }`}
+                />
               </button>
             ))}
           </div>
@@ -305,48 +251,27 @@ export default function RouteSummary() {
           <p className="mb-2 px-1 text-[10px] font-extrabold tracking-wide text-text/60">
             CLASSIFICA DEL PERCORSO
           </p>
-          <button
-            type="button"
-            onClick={handleSaveToDiary}
-            className="w-full rounded-full bg-primary px-5 py-3.5 text-sm font-extrabold text-white shadow-[0_5px_0_#d9691f] transition-transform active:translate-y-0.5 active:shadow-none"
-          >
+          <Button type="button" onClick={handleSaveToDiary}>
             Salva nel diario
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            className="mt-2"
             onClick={() => void handleShare()}
-            className="mt-2 w-full rounded-full border-2 border-[#bfe3dc] bg-white px-5 py-3 text-sm font-extrabold text-secondary-darker shadow-[0_4px_0_#bfe3dc] transition-transform active:translate-y-0.5 active:shadow-none"
           >
             Condividi
-          </button>
+          </Button>
           {actionMessage && (
-            <p role="status" className="mt-2 text-center text-xs font-bold text-text/70">
+            <p
+              role="status"
+              className="mt-2 text-center text-xs font-bold text-text/70"
+            >
               {actionMessage}
             </p>
           )}
         </section>
       </main>
-    </div>
-  );
-}
-
-interface SummaryStatProps {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  color: string;
-}
-
-function SummaryStat({ icon, label, value, color }: SummaryStatProps) {
-  return (
-    <div className="flex min-w-0 flex-col items-center rounded-[20px] bg-white px-2 py-2.5 text-center shadow-soft">
-      <span className={color} aria-hidden="true">
-        {icon}
-      </span>
-      <span className="mt-0.5 text-lg font-extrabold leading-tight text-text">
-        {value}
-      </span>
-      <span className="text-[10px] font-semibold text-text/70">{label}</span>
     </div>
   );
 }
