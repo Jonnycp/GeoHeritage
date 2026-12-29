@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import CameraControlsBar from "./CameraControlsBar";
+import { Icon } from "@iconify/react";
+import CameraControlsBar from "../ui/CameraControlsBar";
+import Button from "../ui/Button";
 
 interface FinalSelfieCameraProps {
   onCapture: (image: string) => void;
@@ -232,31 +234,22 @@ export default function FinalSelfieCamera({
         playsInline
         muted
         className={`absolute inset-0 h-full w-full object-cover ${
-          facingMode === "user" ? "scale-x-[-1]" : ""
+          facingMode === "user" ? "-scale-x-100" : ""
         }`}
       />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/60 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/70 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-linear-to-b from-black/60 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-black/70 to-transparent" />
 
       <header className="relative z-10 flex items-center justify-between px-5 pt-10 text-white">
-        <h1 className="text-xl font-extrabold">Selfie finale</h1>
+        <h1 className="text-xl">Selfie finale</h1>
         <button
           type="button"
           onClick={onClose}
           aria-label="Torna alla schermata principale"
           className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            className="h-5 w-5"
-          >
-            <path d="m18 6-12 12M6 6l12 12" />
-          </svg>
+          <Icon icon="lucide:x" className="h-5 w-5 stroke-[2.5]" />
         </button>
       </header>
 
@@ -267,13 +260,13 @@ export default function FinalSelfieCamera({
               {cameraError ?? "Attivazione fotocamera..."}
             </p>
             {cameraError && (
-              <button
+              <Button
                 type="button"
                 onClick={() => void handleRetryCamera()}
-                className="mt-3 rounded-full bg-primary px-5 py-2 font-extrabold text-white"
+                className="mt-3"
               >
                 Riprova
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { Icon } from "@iconify/react";
+
 export interface QuizOption {
   id: string;
   label: string;
@@ -84,33 +86,18 @@ export default function QuizOptionsList({
 
             {/* Spunta verde: appare SOLO dopo Conferma o a tempo scaduto sulla corretta */}
             {isConfirmedCorrect && (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5 shrink-0 text-[#2d7a4f]"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <Icon
+                icon="lucide:check"
+                className="h-5 w-5 shrink-0 stroke-[2.8] text-[#2d7a4f]"
+              />
             )}
 
             {/* Croce rossa: appare se hai confermato quella sbagliata o era selezionata a tempo scaduto */}
             {isConfirmedWrong && (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5 shrink-0 text-[#e5484d]"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
+              <Icon
+                icon="lucide:x"
+                className="h-5 w-5 shrink-0 stroke-[2.8] text-[#e5484d]"
+              />
             )}
           </button>
         );

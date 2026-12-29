@@ -21,7 +21,7 @@ export default function QuizQuestionCard({
         </span>
       </div>
 
-      <h1 className="text-[22px] font-extrabold leading-snug text-text">
+      <h1 className="text-[22px] leading-snug text-text">
         {question}
       </h1>
     </section>

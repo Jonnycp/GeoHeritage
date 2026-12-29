@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import DetailMissionCard from "../components/ui/DetailMissionCard";
-import CameraControlsBar from "../components/ui/CameraControlsBar";
-import ExitConfirmModal from "../components/ui/ExitConfirmModal";
+import { Icon } from "@iconify/react";
+import DetailMissionCard from "./DetailMissionCard";
+import GameExitModal from "./GameExitModal";
+import CameraControlsBar from "../ui/CameraControlsBar";
+import Button from "../ui/Button";
 import {
   compareImagesOffline,
   preloadReferenceImage,
   type ImageComparisonResult,
-} from "../utils/imageSimilarity";
-
+} from "../../utils/imageSimilarity";
+import type { GameChallengeResult } from "../../utils/gameUtils";
 import gabbianoMascot from "../../assets/mascot/gabbianoFelice.svg";
-import mockReferenceImg from "../../assets/Dani.jpg";
 
 type TorchCapabilities = MediaTrackCapabilities & { torch?: boolean };
 type TorchConstraintSet = MediaTrackConstraintSet & { torch?: boolean };
 
 export interface FindDetailData {
-  id: string | number;
+  id: string;
   points: number;
   badgeLabel?: string;
   instruction: string;
@@ -26,41 +26,21 @@ export interface FindDetailData {
   similarityThreshold?: number;
 }
 
-export interface FindDetailgameProps {
-  detail?: FindDetailData;
-  onComplete?: (result: {
-    matched: boolean;
-    score: number;
-    earnedPoints: number;
-  }) => void;
+export interface FindDetailGameProps {
+  detail: FindDetailData;
+  onComplete: (result: GameChallengeResult) => void;
+  onExit: () => void;
 }
 
-const MOCK_DETAIL: FindDetailData = {
-  id: 1,
-  points: 50,
-  badgeLabel: "TROVA IL DETTAGLIO",
-  instruction: "Cerca l'occhio di bue sopra il portale e inquadralo!",
-  viewfinderHint: "Centra il cerchio azzurro",
-  mascotMessage: "Occhio aperto!",
-  referenceImageUrl: mockReferenceImg,
-  similarityThreshold: 0.50,
-};
-
-export default function FindDetailgame({
-  detail = MOCK_DETAIL,
+export default function FindDetailGame({
+  detail,
   onComplete,
-}: FindDetailgameProps) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const routeState = location.state as {
-    isFinalStage?: boolean;
-    quizResult?: { earnedPoints: number; maxPoints?: number };
-  } | null;
-  const quizResult = routeState?.quizResult;
-
+  onExit,
+}: FindDetailGameProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const startedAtRef = useRef(0);
 
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [cameraReady, setCameraReady] = useState(false);
@@ -74,6 +54,10 @@ export default function FindDetailgame({
     useState<ImageComparisonResult | null>(null);
   const [mlError, setMlError] = useState<string | null>(null);
   const [showExitModal, setShowExitModal] = useState(false);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   useEffect(() => {
     preloadReferenceImage(detail.referenceImageUrl).catch(() => {});
@@ -211,7 +195,7 @@ export default function FindDetailgame({
       const result = await compareImagesOffline(
         detail.referenceImageUrl,
         capturedImage,
-        detail.similarityThreshold ?? 0.50
+        detail.similarityThreshold ?? 0.5
       );
       setComparisonResult(result);
     } catch (err) {
@@ -225,27 +209,19 @@ export default function FindDetailgame({
   }
 
   function handleContinue() {
-    if (!comparisonResult) return;
+    if (!comparisonResult || !capturedImage) return;
 
-    const payload = {
-      matched: comparisonResult.matched,
-      score: comparisonResult.score,
-      earnedPoints: comparisonResult.matched ? detail.points : 0,
-    };
-
-    if (onComplete) {
-      onComplete(payload);
-    } else {
-      const totalBonus = (quizResult?.earnedPoints ?? 0) + payload.earnedPoints;
-      const maxBonus = (quizResult ? (quizResult.maxPoints ?? 50) : 0) + detail.points;
-      navigate("/victory", {
-        state: {
-          bonusPoints: totalBonus,
-          maxBonusPoints: maxBonus,
-          isFinalStage: routeState?.isFinalStage,
-        },
-      });
-    }
+    onComplete({
+      success: comparisonResult.matched,
+      points: comparisonResult.matched ? detail.points : 0,
+      elapsedMs: startedAtRef.current ? Date.now() - startedAtRef.current : 0,
+      answer: {
+        type: "detail",
+        similarity: comparisonResult.score,
+        matched: comparisonResult.matched,
+      },
+      photo: capturedImage,
+    });
   }
 
   function handleRetry() {
@@ -256,19 +232,18 @@ export default function FindDetailgame({
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-slate-900">
-      {/* 1. FEED FOTOCAMERA LIVE */}
       <video
         ref={videoRef}
         autoPlay
         playsInline
         muted
         className={`absolute inset-0 h-full w-full object-cover ${
-          facingMode === "user" ? "scale-x-[-1]" : ""
+          facingMode === "user" ? "-scale-x-100" : ""
         }`}
       />
 
       {!cameraReady && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#7cb9cc] via-[#b7d6d5] to-[#d9c7a7] px-8 text-center">
+        <div className="absolute inset-0 flex items-center justify-center bg-linear-to-b from-[#7cb9cc] via-[#b7d6d5] to-[#d9c7a7] px-8 text-center">
           <div className="rounded-3xl bg-white/90 p-5 text-sm font-semibold text-text shadow-soft backdrop-blur-sm">
             {cameraError ?? "Attivazione fotocamera in corso..."}
           </div>
@@ -283,7 +258,6 @@ export default function FindDetailgame({
         className="hidden"
       />
 
-      {/* 2. TOP BAR (X + FLASH) E CARD MISSIONE */}
       <header className="relative z-20 shrink-0 px-4 pt-9">
         <div className="flex items-center justify-between">
           <button
@@ -292,18 +266,7 @@ export default function FindDetailgame({
             aria-label="Chiudi gioco"
             className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white text-text shadow-soft transition-transform active:scale-95"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
+            <Icon icon="lucide:x" className="h-5 w-5 stroke-[2.5]" />
           </button>
 
           <button
@@ -319,9 +282,7 @@ export default function FindDetailgame({
                   : "cursor-not-allowed bg-white/70 text-text/40"
             }`}
           >
-            <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-              <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
-            </svg>
+            <Icon icon="lucide:zap" className="h-5 w-5 [&_path]:fill-current" />
           </button>
         </div>
 
@@ -332,7 +293,6 @@ export default function FindDetailgame({
         />
       </header>
 
-      {/* 3. MIRINO CENTRALE + GABBIANO */}
       <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-6">
         <div className="pointer-events-none relative aspect-square w-[68vw] max-w-[280px]">
           <span className="absolute top-0 left-0 h-11 w-11 rounded-tl-[26px] border-t-4 border-l-4 border-white/95 drop-shadow" />
@@ -357,7 +317,6 @@ export default function FindDetailgame({
         </div>
       </main>
 
-      {/* 4. CONTROLLI FOTOCAMERA IN BASSO */}
       <footer className="relative z-20 shrink-0">
         <CameraControlsBar
           canCapture={cameraReady}
@@ -371,7 +330,6 @@ export default function FindDetailgame({
         />
       </footer>
 
-      {/* 5. OVERLAY ANTEPRIMA + CONFRONTO ML OFFLINE */}
       {capturedImage && (
         <div className="fixed inset-0 z-40 flex flex-col bg-slate-950/92 p-5 pt-12 backdrop-blur-sm">
           <p className="text-center text-xs font-extrabold tracking-wide text-white/70 uppercase">
@@ -406,7 +364,7 @@ export default function FindDetailgame({
                 </p>
                 <p className="mt-0.5 text-xs font-bold opacity-80">
                   Somiglianza rilevata: {comparisonResult.percentage}% (soglia{" "}
-                  {Math.round((detail.similarityThreshold ?? 0.50) * 100)}%)
+                  {Math.round((detail.similarityThreshold ?? 0.5) * 100)}%)
                 </p>
               </div>
             )}
@@ -420,50 +378,43 @@ export default function FindDetailgame({
 
           <div className="flex gap-3 pb-4">
             {comparisonResult?.matched ? (
-              <button
-                type="button"
-                onClick={handleContinue}
-                className="w-full cursor-pointer rounded-full bg-[#2d7a4f] py-4 text-base font-bold text-white shadow-lg transition-transform active:scale-95"
-              >
+              <Button type="button" variant="success" onClick={handleContinue}>
                 Continua
-              </button>
+              </Button>
             ) : (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
                   disabled={isAnalyzing}
                   onClick={handleRetry}
-                  className="flex-1 cursor-pointer rounded-full bg-white/15 py-4 text-base font-bold text-white transition-transform active:scale-95 disabled:opacity-50"
+                  className="flex-1"
                 >
                   Riprova
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="button"
                   disabled={isAnalyzing}
-                  onClick={handleVerifyDetail}
-                  className="flex-1 cursor-pointer rounded-full bg-primary py-4 text-base font-bold text-white shadow-[0_6px_20px_rgba(255,122,41,0.45)] transition-transform active:scale-95 disabled:cursor-wait disabled:opacity-70"
+                  onClick={() => void handleVerifyDetail()}
+                  className="flex-1"
                 >
                   {isAnalyzing
                     ? "Analisi..."
                     : comparisonResult
                       ? "Rianalizza"
                       : "Verifica dettaglio"}
-                </button>
+                </Button>
               </>
             )}
           </div>
         </div>
       )}
 
-      {/* 6. ALERT CONFERMA ABBANDONO */}
-      <ExitConfirmModal
+      <GameExitModal
         open={showExitModal}
         onCancel={() => setShowExitModal(false)}
-        onConfirm={() => {
-          setShowExitModal(false);
-          navigate("/");
-        }}
+        onConfirm={onExit}
       />
     </div>
   );
