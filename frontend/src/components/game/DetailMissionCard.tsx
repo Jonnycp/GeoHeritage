@@ -13,7 +13,7 @@ export default function DetailMissionCard({
 }: DetailMissionCardProps) {
   return (
     <div
-      className={`flex items-center gap-3.5 rounded-[24px] bg-white/95 p-3.5 shadow-soft backdrop-blur-sm ${className}`}
+      className={`flex items-center gap-3.5 rounded-3xl bg-white/95 p-3.5 shadow-soft backdrop-blur-sm ${className}`}
     >
       {/* Icona lente arancione */}
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-soft">
