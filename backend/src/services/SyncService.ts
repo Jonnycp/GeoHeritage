@@ -148,3 +148,143 @@ export const SyncService = {
       }
       const points = await apply(user, route, stop, run, event);
       await record("accepted", undefined, points);
+      await UserRepository.touchActivity(user._id, dayKey(new Date(event.createdAt)));
+      return { id: event.id, status: "accepted", pointsAwarded: points };
+    } catch (err) {
+      if (!(err instanceof DomainReject)) throw err;
+      await record("rejected", err.message);
+      await AuditRepository.log({ userId: user._id, eventId: event.id, runId: event.runId, rule: "domain", message: err.message });
+      return { id: event.id, status: "rejected", reason: err.message };
+    }
+  },
+};
+
+async function startRun(user: UserDoc, route: RouteDoc, event: GameEvent) {
+  await RouteRepository.incPlays(route._id);
+  return RunRepository.create({
+    _id: event.runId,
+    userId: user._id,
+    routeId: route._id,
+    enteId: route.enteId,
+    startedAt: new Date(event.createdAt),
+    livesLeft: gameRules.livesPerRun,
+    lastEventAt: new Date(event.createdAt),
+  });
+}
+
+async function award(user: UserDoc, run: RunDocument, route: RouteDoc, points: number) {
+  if (points <= 0) return;
+  run.points += points;
+  await UserRepository.addPoints(user._id, points);
+  await ScoreRepository.add(user._id, points, String(run._id), route.enteId as Types.ObjectId);
+}
+
+async function unlock(user: UserDoc, badgeId: string) {
+  if (BADGES.some((b) => b.id === badgeId)) await UserRepository.addBadge(user._id, badgeId);
+}
+
+/** Applica le regole di gioco autoritative. Restituisce i punti assegnati. */
+async function apply(user: UserDoc, route: RouteDoc, stop: StopDoc | null, run: RunDocument | null, event: GameEvent): Promise<number> {
+  const p = event.payload;
+  if (p.kind === "RUN_STARTED") {
+    if (!run) await startRun(user, route, event);
+    return 0;
+  }
+  if (!run) throw new DomainReject("Partita inesistente");
+  if (run.status !== "in_progress" && p.kind !== "ROUTE_RATED") throw new DomainReject("Partita già chiusa");
+  run.lastEventAt = new Date(event.createdAt);
+  if (event.location) run.lastLocation = event.location;
+  let points = 0;
+
+  switch (p.kind) {
+    case "STOP_REACHED": {
+      if (!stop) throw new DomainReject("Tappa inesistente");
+      const expected = route.stops[run.completedStopIds.length];
+      if (expected?.id !== stop.id) throw new DomainReject("Tappa fuori ordine");
+      if (!run.reachedStopIds.includes(stop.id)) run.reachedStopIds.push(stop.id);
+      break;
+    }
+    case "CHALLENGE_COMPLETED": {
+      if (!stop || !run.reachedStopIds.includes(stop.id)) throw new DomainReject("Tappa non ancora raggiunta");
+      if (run.completedStopIds.includes(stop.id)) throw new DomainReject("Tappa già completata");
+      const c = stop.challenges.find((x) => x.id === p.challengeId);
+      if (!c || c.type !== p.answer.type) throw new DomainReject("Sfida inesistente");
+      if (run.challengeResults.some((r) => r.challengeId === c.id && r.stopId === stop.id))
+        throw new DomainReject("Sfida già risolta");
+      let success = false;
+      const a = p.answer;
+      if (a.type === "quiz") success = !a.timedOut && a.optionId === c.correctOptionId;
+      if (a.type === "chronology") success = a.order.join(",") === (c.items ?? []).map((i) => i.id).join(",");
+      if (a.type === "detail") success = a.matched && a.similarity >= (c.similarityThreshold ?? 0.5) && a.similarity <= 1;
+      if (a.type === "photo") success = a.taken;
+      if (!success && (a.type === "quiz" || a.type === "chronology")) run.livesLeft = Math.max(0, run.livesLeft - 1);
+      points = success ? (c.points ?? 0) : 0;
+      run.challengeResults.push({ stopId: stop.id, challengeId: c.id, points, success });
+      await award(user, run, route, points);
+      if (success && a.type === "detail") await unlock(user, "occhio-da-falco");
+      if (success && a.type === "quiz") {
+        const quizOk = await countCorrectQuizzes(user._id);
+        if (quizOk + 1 >= 10) await unlock(user, "cervellone");
+      }
+      break;
+    }
+    case "STOP_COMPLETED": {
+      if (!stop || !run.reachedStopIds.includes(stop.id)) throw new DomainReject("Tappa non ancora raggiunta");
+      if (run.completedStopIds.includes(stop.id)) throw new DomainReject("Tappa già completata");
+      const results = run.challengeResults.filter((r) => r.stopId === stop.id);
+      if (results.length < stop.challenges.length) throw new DomainReject("Sfide della tappa incomplete");
+      const max = stop.challenges.reduce((n, c) => n + (c.points ?? 0), 0);
+      const earned = results.reduce((n, r) => n + (r.points ?? 0), 0);
+      run.starsByStopId.set(stop.id, calculateStars(earned, max));
+      run.completedStopIds.push(stop.id);
+      points = stop.arrivalPoints ?? 30;
+      await award(user, run, route, points);
+      await unlock(user, "primo-passo");
+      break;
+    }
+    case "FINALE_COMPLETED": {
+      if (run.completedStopIds.length < route.stops.length) throw new DomainReject("Completa prima tutte le tappe");
+      const f = route.finale;
+      const max = f?.points ?? 100;
+      // chest_boss: metà punti al forziere e metà al guardiano.
+      const qs = f?.bossQuestions ?? [];
+      const parts: number[] = [];
+      if (p.answers.order) parts.push(p.answers.order.join(",") === chestOrder(route.stops).join(",") ? 1 : 1 / 3);
+      if (p.answers.boss && qs.length) {
+        const answers = p.answers.boss;
+        parts.push(qs.filter((q) => answers.find((a) => a.questionId === q.id)?.optionId === q.correctOptionId).length / qs.length);
+      }
+      points = parts.length ? Math.round((max * parts.reduce((a, b) => a + b, 0)) / parts.length) : 0;
+      run.status = "completed";
+      run.finishedAt = new Date(event.createdAt);
+      await award(user, run, route, points);
+      await RouteRepository.incCompletions(route._id);
+      await unlock(user, "esploratore");
+      if (points > 0) await unlock(user, "apriforziere");
+      if ((await RunRepository.countCompletedByUser(user._id)) + 1 >= 3) await unlock(user, "maratoneta");
+      break;
+    }
+    case "ROUTE_RATED": {
+      const previous = run.rating ?? null;
+      run.rating = p.rating;
+      await RouteRepository.addRating(route._id, p.rating, previous);
+      break;
+    }
+    case "RUN_ABANDONED":
+      run.status = "abandoned";
+      break;
+  }
+  await run.save();
+  return points;
+}
+
+async function countCorrectQuizzes(userId: Types.ObjectId) {
+  const runs = await RunRepository.byUser(userId);
+  return runs.reduce((n, r) => n + r.challengeResults.filter((c) => c.success).length, 0);
+}
+
+/** Posizione nella classifica del percorso (Figma 15). */
+async function rankOf(run: RunDocument) {
+  const all = await RunRepository.byRoutes([run.routeId as Types.ObjectId]);
+  return all.filter((r) => r.status === "completed" && r.points > run.points).length + 1;
+}
