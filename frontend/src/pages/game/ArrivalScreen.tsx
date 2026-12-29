@@ -37,7 +37,7 @@ export default function ArrivalScreen({
         <Icon icon="lucide:star" className="absolute right-[16%] top-[11%] h-4 w-4 fill-[#ff6b6b] text-white drop-shadow" />
         <Icon icon="lucide:star" className="absolute right-[9%] top-[20%] h-5 w-5 fill-white text-white drop-shadow" />
         <Icon icon="lucide:star" className="absolute right-[13%] top-[48%] h-6 w-6 fill-[#f9c835] text-white drop-shadow" />
-        <Icon icon="lucide:star" className="absolute left-[16%] top-[53%] h-5 w-5 fill-[#ff8a3d] text-white drop-shadow" />
+        <Icon icon="lucide:star" className="absolute left-[16%] top-[53%] h-5 w-5 fill-primary text-white drop-shadow" />
       </div>
 
       <div className="relative flex w-full max-w-sm flex-1 flex-col items-center">
@@ -48,9 +48,9 @@ export default function ArrivalScreen({
           <span className="arrival-ring arrival-ring-one" />
           <span className="arrival-ring arrival-ring-two" />
           <span className="arrival-ring arrival-ring-three" />
-          <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-[5px] border-white bg-[#ff8a3d] shadow-[0_8px_0_rgb(22_56_74/0.14)]">
+          <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full border-[5px] border-white bg-primary shadow-[0_8px_0_rgb(22_56_74/0.14)]">
             <Icon icon="lucide:map-pin" className="h-12 w-12 stroke-[2.5]" />
-            <span className="absolute -bottom-8 h-8 w-3 rounded-b-full bg-[#ff8a3d]" />
+            <span className="absolute -bottom-8 h-8 w-3 rounded-b-full bg-primary" />
           </div>
         </div>
 
@@ -76,7 +76,7 @@ export default function ArrivalScreen({
             alt=""
             className="h-32 w-28 shrink-0 object-contain drop-shadow-sm"
           />
-          <p className="mb-6 rounded-[20px] border-[3px] border-[#d9a85f] bg-[#fbf0d4] px-3 py-3 text-sm font-bold leading-snug text-[#6b4a2b] shadow-soft">
+          <p className="mb-6 rounded-[20px] border-[3px] border-paper-border bg-paper px-3 py-3 text-sm font-bold leading-snug text-paper-text shadow-soft">
             Metti via il telefono e alza lo sguardo: questa facciata ha una
             storia da raccontarti!
           </p>

@@ -144,7 +144,7 @@ export default function FinalChallengeGame() {
         <Icon icon="lucide:star" className="absolute top-[18%] right-[30%] h-3.5 w-3.5 text-white/55 [&_path]:fill-current" />
       </div>
 
-      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col overflow-y-auto px-5 pt-5 pb-3">
+      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-108 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-3">
         <header className="shrink-0 text-center">
           <span className="inline-flex rounded-full bg-primary px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-white">
             SFIDA FINALE
@@ -152,7 +152,7 @@ export default function FinalChallengeGame() {
           <h1 className="mt-2 text-[29px] leading-tight tracking-tight text-white">
             Apri il forziere!
           </h1>
-          <p className="mx-auto mt-1 max-w-[340px] text-sm leading-snug text-white/95">
+          <p className="mx-auto mt-1 max-w-85 text-sm leading-snug text-white/95">
             Rimetti in ordine le {stops.length} tappe che hai completato, dalla
             prima all&apos;ultima.
           </p>
@@ -160,7 +160,7 @@ export default function FinalChallengeGame() {
 
         <div
           aria-hidden="true"
-          className="flex h-[124px] shrink-0 items-center justify-center"
+          className="flex h-32 shrink-0 items-center justify-center"
         >
           <TreasureChestSvg open={isChestOpen} />
         </div>
@@ -184,7 +184,7 @@ export default function FinalChallengeGame() {
                 }`}
               >
                 <div
-                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl text-white"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
                   style={{ backgroundColor: stop.color }}
                   aria-hidden="true"
                 >
@@ -197,7 +197,7 @@ export default function FinalChallengeGame() {
                   <Icon
                     icon="lucide:check"
                     aria-label="Carta in posizione corretta"
-                    className="h-5 w-5 shrink-0 stroke-[3] text-[#258d58]"
+                    className="h-5 w-5 shrink-0 stroke-3 text-[#258d58]"
                   />
                 ) : (
                   <button
@@ -235,7 +235,7 @@ export default function FinalChallengeGame() {
         </div>
       </main>
 
-      <footer className="relative z-10 mx-auto w-full max-w-[430px] shrink-0 px-5 pt-1 pb-6">
+      <footer className="relative z-10 mx-auto w-full max-w-108 shrink-0 px-5 pt-1 pb-6">
         <Mascot
           variant="felice"
           imgClassName="h-14 w-14 object-contain"

@@ -129,7 +129,7 @@ export default function VictoryGame({
           />
         </div>
 
-        <div className="mt-6 flex w-full max-w-[330px] justify-center gap-3.5">
+        <div className="mt-6 flex w-full max-w-82 justify-center gap-3.5">
           <MetricPill
             icon={
               <Icon

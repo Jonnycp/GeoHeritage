@@ -96,7 +96,7 @@ export default function RouteSummary() {
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-linear-to-b from-[#fff0c4] via-[#f8f3d9] to-[#dcf2e6]">
-      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col overflow-y-auto px-5 pt-3 pb-5">
+      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-108 flex-1 flex-col overflow-y-auto px-5 pt-3 pb-5">
         <header className="relative flex shrink-0 flex-col items-center text-center">
           <button
             type="button"
@@ -111,7 +111,7 @@ export default function RouteSummary() {
             aria-hidden="true"
             className="flex h-24 w-24 items-center justify-center rounded-full bg-[#ffdc73]/70"
           >
-            <svg viewBox="0 0 88 88" className="h-[78px] w-[78px]">
+            <svg viewBox="0 0 88 88" className="h-20 w-20">
               <path
                 d="M25 14h38v20c0 17-8 27-19 27S25 51 25 34V14Z"
                 fill="#ffc83d"
@@ -171,9 +171,9 @@ export default function RouteSummary() {
               ? "Scatta di nuovo il selfie finale"
               : "Scatta il selfie finale"
           }
-          className="mx-auto mt-5 w-[190px] shrink-0 -rotate-2 rounded-[24px] bg-white p-2.5 pb-3 text-center shadow-[0_8px_20px_rgba(22,56,74,0.18)] transition-transform active:scale-[0.98]"
+          className="mx-auto mt-5 w-48 shrink-0 -rotate-2 rounded-3xl bg-white p-2.5 pb-3 text-center shadow-[0_8px_20px_rgba(22,56,74,0.18)] transition-transform active:scale-[0.98]"
         >
-          <div className="relative flex h-[126px] items-center justify-center overflow-hidden rounded-[17px] bg-[#bfe3eb]">
+          <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-[17px] bg-[#bfe3eb]">
             {finalPhoto ? (
               <img
                 src={finalPhoto}
@@ -247,7 +247,7 @@ export default function RouteSummary() {
           </div>
         </section>
 
-        <section className="mt-4 shrink-0 rounded-[24px] bg-white/90 p-3 shadow-soft">
+        <section className="mt-4 shrink-0 rounded-3xl bg-white/90 p-3 shadow-soft">
           <p className="mb-2 px-1 text-[10px] font-extrabold tracking-wide text-text/60">
             CLASSIFICA DEL PERCORSO
           </p>
