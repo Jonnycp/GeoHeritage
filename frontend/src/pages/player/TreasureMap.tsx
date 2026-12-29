@@ -11,6 +11,14 @@ import NoRoute from "../../components/route/NoRoute";
 import clouds from "../../../assets/clouds.svg";
 import BackButton from "../../components/ui/BackButton";
 import ProgressBar from "../../components/ui/ProgressBar";
+import MetricPill from "../../components/ui/MetricPill";
+import type { GeofenceState } from "@geoheritage/types";
+import { useGeolocation } from "../../hooks/useGeolocation";
+import {
+  formatDistance,
+  haversineMeters,
+  stepGeofenceHysteresis,
+} from "../../utils/geo";
 
 interface RouteProgress {
   completedStops: number;
@@ -19,7 +27,6 @@ interface RouteProgress {
 }
 
 const PROGRESS_STORAGE_KEY = "geoheritage:route-progress";
-const GEOFENCE_ENTER_METERS = 20;
 
 function getDefaultProgress(routeId: number, totalStops: number): RouteProgress {
   if (routeId === 1 && totalStops >= 3) {
@@ -56,27 +63,6 @@ function loadRouteProgress(routeId: number, totalStops: number): RouteProgress {
   }
 }
 
-function haversineMeters(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const earthRadius = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function formatDistanceLabel(meters: number): string {
-  if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
-}
-
 export default function TreasureMap() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -90,30 +76,13 @@ export default function TreasureMap() {
       ? loadRouteProgress(route.id, route.stops.length)
       : { completedStops: 0, points: 0, starsByStopId: {} }
   );
-  const [userCoords, setUserCoords] = useState<{
-    lat: number;
-    lng: number;
-  } | null>(null);
+  const { coords: userCoords } = useGeolocation({
+    maximumAge: 10000,
+    timeout: 8000,
+  });
+  const [geofenceState, setGeofenceState] =
+    useState<GeofenceState>("INACTIVE");
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!("geolocation" in navigator)) return;
-
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        setUserCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-      },
-      () => {
-        // Ignora silenziosamente se permesso GPS negato o non disponibile
-      },
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 8000 }
-    );
-
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, []);
 
   const totalStops = route?.stops.length ?? 0;
   const completedCount = Math.min(progress.completedStops, totalStops);
@@ -127,13 +96,18 @@ export default function TreasureMap() {
 
   const distanceToNextMeters = useMemo(() => {
     if (!userCoords || !nextStop) return null;
-    return haversineMeters(
-      userCoords.lat,
-      userCoords.lng,
-      nextStop.lat,
-      nextStop.lng
-    );
+    return haversineMeters(userCoords, nextStop);
   }, [userCoords, nextStop]);
+
+  useEffect(() => {
+    if (distanceToNextMeters === null) {
+      setGeofenceState("INACTIVE");
+      return;
+    }
+    setGeofenceState((previous) =>
+      stepGeofenceHysteresis(previous, distanceToNextMeters),
+    );
+  }, [distanceToNextMeters]);
 
   const boardLayout = useMemo(() => {
     const stops = route?.stops ?? [];
@@ -181,11 +155,11 @@ export default function TreasureMap() {
 
     if (stop.order === nextStopOrder) {
       if (distanceToNextMeters !== null) {
-        const insideZone = distanceToNextMeters <= GEOFENCE_ENTER_METERS;
+        const insideZone = geofenceState === "ACTIVE";
         setFeedback(
           insideZone
             ? `Sei nella zona di ${stop.name}! Puoi iniziare la sfida.`
-            : `Prossima tappa: ${stop.name} (a circa ${formatDistanceLabel(distanceToNextMeters)} da te).`
+            : `Prossima tappa: ${stop.name} (a circa ${formatDistance(distanceToNextMeters)} da te).`
         );
       } else {
         setFeedback(
@@ -231,14 +205,20 @@ export default function TreasureMap() {
           <ProgressBar progress={completionPercent} className="m-0!" />
         </div>
 
-        <Button variant="pill" className="disabled:opacity-100 disabled:shadow-soft" disabled>
-           <Icon icon="lucide:star" className="h-3.5 w-3.5 text-primary" />
-          {progress.points} pt
-        </Button>
-        <Button variant="pill" className="disabled:opacity-100 disabled:shadow-soft" disabled>
-           <Icon icon="lucide:layers" className="h-3.5 w-3.5 text-secondary" />
-          {cardsCount} {cardsCount === 1 ? "carta" : "carte"}
-        </Button>
+        <MetricPill
+          layout="pill"
+          icon={<Icon icon="lucide:star" className="h-3.5 w-3.5 text-primary" />}
+          value={`${progress.points} pt`}
+          label="Punti"
+        />
+        <MetricPill
+          layout="pill"
+          icon={
+            <Icon icon="lucide:layers" className="h-3.5 w-3.5 text-secondary" />
+          }
+          value={`${cardsCount} ${cardsCount === 1 ? "carta" : "carte"}`}
+          label="Carte"
+        />
       </header>
 
       {/* Banner verde + Pergamena mappa del tesoro */}

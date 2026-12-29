@@ -1,16 +1,15 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef } from "react";
 import MapGL, {
   Source,
   Layer,
-  GeolocateControl,
   type MapRef,
-  type GeolocateControlInstance,
 } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MAP_STYLE_URL } from "./mapStyle";
 import MapMarker from "./MapMarker";
 import type { MapStop } from "./MapMarker";
 import GeolocalizeButton from "./GeolocalizeButton";
+import { useGeolocation } from "../../hooks/useGeolocation";
 
 interface ExploreMapProps {
   stops: MapStop[];
@@ -30,8 +29,7 @@ function ExploreMap({
   selectedStopId,
 }: ExploreMapProps) {
   const mapRef = useRef<MapRef>(null);
-  const geolocateRef = useRef<GeolocateControlInstance>(null);
-  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const { coords: userCoords } = useGeolocation({ enabled: showGeolocate });
 
   const routeGeoJson = useMemo(
     () => ({
@@ -88,25 +86,11 @@ function ExploreMap({
       attributionControl={false}
     >
       {showGeolocate && (
-        <>
-          <GeolocateControl
-           ref={geolocateRef}
-            positionOptions={{ enableHighAccuracy: true }}
-            trackUserLocation={true}
-            onGeolocate={(e) => {
-              setUserCoords({
-                lat: e.coords.latitude,
-                lng: e.coords.longitude,
-              });
-            }}
-          />
         <GeolocalizeButton
-        mapRef={mapRef}
-        geolocateRef={geolocateRef}
-        
-        userCoords={userCoords}
-        className="absolute top-3 right-3"
-      /></>
+          mapRef={mapRef}
+          userCoords={userCoords}
+          className="absolute top-3 right-3"
+        />
       )}
 
       <Source id="route-line" type="geojson" data={routeGeoJson}>
