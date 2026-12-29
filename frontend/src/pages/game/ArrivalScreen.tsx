@@ -1,7 +1,7 @@
 import { Icon } from "@iconify/react";
-import gabbianoFelice from "../../../assets/mascot/gabbianoFelice.svg";
 import type { RouteStop } from "../../data/routes";
 import Button from "../../components/ui/Button";
+import Mascot from "../../components/brand/Mascot";
 
 interface ArrivalScreenProps {
   stop: RouteStop;
@@ -71,15 +71,14 @@ export default function ArrivalScreen({
         </div>
 
         <div className="relative z-10 mt-auto flex w-full items-end gap-2 pt-5">
-          <img
-            src={gabbianoFelice}
-            alt=""
-            className="h-32 w-28 shrink-0 object-contain drop-shadow-sm"
-          />
-          <p className="mb-6 rounded-[20px] border-[3px] border-paper-border bg-paper px-3 py-3 text-sm font-bold leading-snug text-paper-text shadow-soft">
+          <Mascot
+            variant="felice"
+            imgClassName="h-32 w-28! shrink-0 object-contain drop-shadow-sm"
+            bubbleClassName="mb-6! rounded-[20px]! px-3! py-3! text-sm! leading-snug!"
+          >
             Metti via il telefono e alza lo sguardo: questa facciata ha una
             storia da raccontarti!
-          </p>
+          </Mascot>
         </div>
 
         <div className="relative z-10 mt-2 w-full">
