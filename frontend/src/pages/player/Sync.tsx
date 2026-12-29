@@ -1,68 +1,30 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { Icon } from "@iconify/react";
 import PageHeader from "../../components/layout/PageHeader";
-import SyncQueueCard, {
-  type PendingSyncItem,
-} from "../../components/ui/SyncQueueCard";
+import SyncQueueCard from "../../components/profile/SyncQueueCard";
+import Mascot from "../../components/brand/Mascot";
+import Button from "../../components/ui/Button";
+import Toast from "../../components/ui/Toast";
+import { MOCK_PENDING_ITEMS} from "../../data/mockSync";
+import {type PendingSyncItem} from "@geoheritage/types"
 
-import gabbianoFelice from "../../../assets/mascot/gabbianoFelice.svg";
-
-export interface SyncPageProps {
-  initialItems?: PendingSyncItem[];
-  offlineMapReady?: boolean;
-  offlineMapLabel?: string;
-  forceOffline?: boolean; // opzionale per pilotare/testare lo stato offline
-  onSyncItems?: (items: PendingSyncItem[]) => Promise<void>;
-}
-
-const MOCK_PENDING_ITEMS: PendingSyncItem[] = [
-  {
-    id: "stage-3",
-    type: "stage",
-    title: "Tappa 3 completata",
-    subtitle: "+80 punti",
-    status: "pending",
-  },
-  {
-    id: "quiz-3",
-    type: "quiz",
-    title: "Quiz lampo",
-    subtitle: "+50 punti",
-    status: "pending",
-  },
-  {
-    id: "photo-3",
-    type: "photo",
-    title: "Foto · Basilica",
-    subtitle: "Dettaglio trovato",
-    status: "pending",
-  },
-];
-
-export default function Sync({
-  initialItems = MOCK_PENDING_ITEMS,
-  offlineMapReady = true,
-  offlineMapLabel = "Percorso e mappa già scaricati",
-  forceOffline,
-  onSyncItems,
-}: SyncPageProps) {
+export default function Sync() {
   const navigate = useNavigate();
 
-  const [browserOffline, setBrowserOffline] = useState(
-    () => typeof navigator !== "undefined" && !navigator.onLine
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== "undefined" && !navigator.onLine,
   );
-  const [items, setItems] = useState<PendingSyncItem[]>(initialItems);
+  const [items, setItems] = useState<PendingSyncItem[]>(MOCK_PENDING_ITEMS);
   const [isSyncing, setIsSyncing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const isOffline = forceOffline ?? browserOffline;
   const pendingItems = items.filter((item) => item.status !== "synced");
   const allSynced = pendingItems.length === 0;
 
-  // Ascolta in tempo reale quando il telefono perde o ritrova connessione
   useEffect(() => {
-    const handleOnline = () => setBrowserOffline(false);
-    const handleOffline = () => setBrowserOffline(true);
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
@@ -96,31 +58,25 @@ export default function Sync({
     setIsSyncing(true);
     setItems((prev) =>
       prev.map((item) =>
-        item.status === "synced" ? item : { ...item, status: "syncing" }
-      )
+        item.status === "synced" ? item : { ...item, status: "syncing" },
+      ),
     );
 
     try {
-      if (onSyncItems) {
-        await onSyncItems(pendingItems);
-        setItems((prev) => prev.map((item) => ({ ...item, status: "synced" })));
-      } else {
-        // Invio progressivo simulato finché non colleghi l'API del backend
-        for (const pending of pendingItems) {
-          await new Promise((resolve) => window.setTimeout(resolve, 450));
-          setItems((prev) =>
-            prev.map((item) =>
-              item.id === pending.id ? { ...item, status: "synced" } : item
-            )
-          );
-        }
+      for (const pending of pendingItems) {
+        await new Promise((resolve) => window.setTimeout(resolve, 450));
+        setItems((prev) =>
+          prev.map((item) =>
+            item.id === pending.id ? { ...item, status: "synced" } : item,
+          ),
+        );
       }
       showToast("Tutti i progressi sono stati sincronizzati!");
     } catch {
       setItems((prev) =>
         prev.map((item) =>
-          item.status === "syncing" ? { ...item, status: "pending" } : item
-        )
+          item.status === "syncing" ? { ...item, status: "pending" } : item,
+        ),
       );
       showToast("Errore durante l'invio. Riprova tra poco.");
     } finally {
@@ -143,59 +99,46 @@ export default function Sync({
         : "Sincronizza ora";
 
   return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-gradient-to-b from-[#faf4d5] via-[#f4f7e4] to-[#daf0ea]">
+    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-bg">
       {/* 1. HEADER */}
       <div className="shrink-0 px-4 pt-9 pb-2">
-        <PageHeader title="Sincronizzazione" onBack={() => navigate(-1)} />
+        <PageHeader title="Sincronizzazione" />
       </div>
 
       {/* 2. CORPO SCROLLABILE */}
       <main className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-3 pb-4">
         {/* Mascotte gabbiano + fumetto */}
-        <div className="flex items-center gap-3 px-1">
-          <img
-            src={gabbianoFelice}
-            alt="Mascotte gabbiano"
-            className="h-26 w-26 shrink-0 object-contain drop-shadow-sm"
-          />
-
-          <div className="flex-1 rounded-[22px] border-2 border-[#d4a55a] bg-[#fdf4df] px-4 py-3.5 text-sm font-bold leading-snug text-[#5c3d1e] shadow-soft">
-            {mascotMessage}
-          </div>
-        </div>
+        <Mascot
+          variant="felice"
+          imgClassName="w-28 shrink-0"
+          bubbleClassName="mb-0 text-sm"
+        >
+          {mascotMessage}
+        </Mascot>
 
         {/* Banner stato connessione */}
         <div
           className={`flex items-center gap-3.5 rounded-[22px] border-2 px-4 py-3.5 shadow-soft transition-colors ${
             isOffline
-              ? "border-[#e6c473] bg-[#fef4d6]"
-              : "border-[#8bd8c8] bg-[#e3f7f2]"
+              ? "border-paper-border bg-paper"
+              : "border-secondary/40 bg-secondary/10"
           }`}
         >
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm ${
-              isOffline ? "bg-[#c85a17]" : "bg-[#1aa994]"
+              isOffline ? "bg-primary-darker" : "bg-secondary"
             }`}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-            >
-              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-              <line x1="12" y1="20" x2="12.01" y2="20" />
-            </svg>
+            <Icon
+              icon={isOffline ? "lucide:wifi-off" : "lucide:wifi"}
+              className="h-5 w-5 stroke-[2.2]"
+            />
           </div>
 
           <div className="min-w-0 flex-1">
             <p
               className={`text-base font-extrabold leading-tight ${
-                isOffline ? "text-[#6e310c]" : "text-[#126256]"
+                isOffline ? "text-paper-text" : "text-secondary-darker"
               }`}
             >
               {isOffline
@@ -206,7 +149,7 @@ export default function Sync({
             </p>
             <p
               className={`mt-0.5 text-xs font-semibold ${
-                isOffline ? "text-[#8c4b1f]" : "text-[#1e7b6d]"
+                isOffline ? "text-paper-text/80" : "text-secondary-darker/80"
               }`}
             >
               {isOffline
@@ -222,52 +165,29 @@ export default function Sync({
         <SyncQueueCard items={items} />
 
         {/* Pillola verde "Percorso e mappa già scaricati" */}
-        {offlineMapReady && (
-          <div className="flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#e5f6ef] px-4 py-2 text-xs font-extrabold text-[#1a7a5c] shadow-xs">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4 shrink-0"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>{offlineMapLabel}</span>
-            </div>
+        <div className="flex justify-center">
+          <div className="inline-flex items-center gap-2 rounded-full bg-secondary/15 px-4 py-2 text-xs font-extrabold text-secondary-darker shadow-xs">
+            <Icon icon="lucide:check" className="h-4 w-4 shrink-0 stroke-[2.8]" />
+            <span>Percorso e mappa già scaricati</span>
           </div>
-        )}
+        </div>
       </main>
 
       {/* 3. PULSANTE IN BASSO */}
       <footer className="relative z-20 shrink-0 px-4 pt-2 pb-7">
-        <button
+        <Button
           type="button"
+          variant={allSynced ? "secondary" : "primary"}
           disabled={isSyncing}
           onClick={handleRetrySync}
-          className={`w-full rounded-full px-6 py-4 text-base font-bold text-white transition-all duration-200 ${
-            isSyncing
-              ? "cursor-wait bg-primary/70"
-              : allSynced
-                ? "cursor-pointer bg-[#1aa994] shadow-[0_6px_20px_rgba(26,169,148,0.38)] active:scale-[0.98]"
-                : "cursor-pointer bg-primary shadow-[0_6px_20px_rgba(255,122,41,0.45)] active:scale-[0.98]"
-          }`}
+          className={isSyncing ? "cursor-wait" : "cursor-pointer"}
         >
           {ctaLabel}
-        </button>
+        </Button>
       </footer>
 
       {/* Toast feedback */}
-      {toastMessage && (
-        <div className="pointer-events-none fixed inset-x-4 bottom-24 z-40 flex justify-center">
-          <div className="rounded-full bg-text px-5 py-3 text-xs font-bold text-white shadow-lg">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      {toastMessage && <Toast message={toastMessage} />}
     </div>
   );
 }
