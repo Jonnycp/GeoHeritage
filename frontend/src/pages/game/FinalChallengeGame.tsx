@@ -1,7 +1,24 @@
 import { useMemo, useState } from "react";
-import type { PointerEvent, KeyboardEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import Mascot from "../../components/brand/Mascot";
 import Button from "../../components/ui/Button";
 import NoRoute from "../../components/route/NoRoute";
@@ -24,6 +41,70 @@ const BADGE_BG_COLOR: Record<StopBadgeColor, string> = {
 };
 
 const MAX_ATTEMPTS = 3;
+
+function SortableStopCard({
+  stop,
+  isCorrect,
+  isChestOpen,
+}: {
+  stop: StopCard;
+  isCorrect: boolean;
+  isChestOpen: boolean;
+}) {
+  const {
+    attributes,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: stop.id, disabled: isChestOpen });
+
+  return (
+    <li
+      ref={setNodeRef}
+      data-stop-id={stop.id}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`flex h-16 items-center gap-3 rounded-[20px] px-3 shadow-soft ${
+        isDragging ? "z-10 scale-[1.02] opacity-75" : ""
+      } ${
+        isChestOpen && isCorrect
+          ? "bg-[#e6faef] ring-[3px] ring-[#56c77b]"
+          : "bg-white"
+      }`}
+    >
+      <div
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+        style={{ backgroundColor: stop.color }}
+        aria-hidden="true"
+      >
+        <Icon icon="lucide:landmark" className="h-5 w-5" />
+      </div>
+      <span className="min-w-0 flex-1 text-[15px] font-extrabold text-text">
+        {stop.name} · Tappa {stop.order}
+      </span>
+      {isChestOpen ? (
+        <Icon
+          icon="lucide:check"
+          aria-label="Carta in posizione corretta"
+          className="h-5 w-5 shrink-0 stroke-3 text-[#258d58]"
+        />
+      ) : (
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          aria-label={`Trascina per spostare ${stop.name}. Usa le frecce su e giù per riordinare.`}
+          className="flex h-10 w-8 shrink-0 touch-none cursor-grab items-center justify-center text-[#9aa8aa] active:cursor-grabbing"
+          {...attributes}
+          {...listeners}
+        >
+          <Icon icon="lucide:grip-vertical" className="h-5 w-5" />
+        </button>
+      )}
+    </li>
+  );
+}
 
 export default function FinalChallengeGame() {
   const { id = "" } = useParams();
@@ -49,56 +130,34 @@ export default function FinalChallengeGame() {
   }, [route]);
 
   const [stops, setStops] = useState<StopCard[]>(initialStops);
-  const [draggedId, setDraggedId] = useState<string | null>(null);
   const [attemptsUsed, setAttemptsUsed] = useState(0);
   const [isChestOpen, setIsChestOpen] = useState(false);
   const [feedback, setFeedback] = useState("Pensa a come sei arrivato fin qui!");
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 120, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
 
   if (!route) {
     return <NoRoute />;
   }
 
-  function moveStop(fromId: string, toId: string) {
-    if (fromId === toId || isChestOpen) return;
+  function handleDragEnd(event: DragEndEvent) {
+    if (isChestOpen || !event.over || event.active.id === event.over.id) return;
 
-    setStops((currentStops) => {
-      const fromIndex = currentStops.findIndex((stop) => stop.id === fromId);
-      const toIndex = currentStops.findIndex((stop) => stop.id === toId);
-      if (fromIndex < 0 || toIndex < 0) return currentStops;
-
-      const nextStops = [...currentStops];
-      const [movedStop] = nextStops.splice(fromIndex, 1);
-      if (!movedStop) return currentStops;
-      nextStops.splice(toIndex, 0, movedStop);
-      return nextStops;
-    });
-  }
-
-  function handlePointerMove(event: PointerEvent<HTMLButtonElement>) {
-    if (!draggedId) return;
-    const target = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest<HTMLElement>("[data-stop-id]");
-    const targetId = target?.dataset.stopId;
-    if (targetId) moveStop(draggedId, targetId);
-  }
-
-  function handlePointerUp(event: PointerEvent<HTMLButtonElement>) {
-    handlePointerMove(event);
-    setDraggedId(null);
-  }
-
-  function handleHandleKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    stopId: string,
-  ) {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-
-    const currentIndex = stops.findIndex((stop) => stop.id === stopId);
-    const targetIndex = currentIndex + (event.key === "ArrowUp" ? -1 : 1);
-    const targetStop = stops[targetIndex];
-    if (targetStop) moveStop(stopId, targetStop.id);
+    const fromIndex = stops.findIndex(
+      (stop) => stop.id === String(event.active.id),
+    );
+    const toIndex = stops.findIndex(
+      (stop) => stop.id === String(event.over?.id),
+    );
+    if (fromIndex < 0 || toIndex < 0) return;
+    setStops((currentStops) => arrayMove(currentStops, fromIndex, toIndex));
   }
 
   function handleOpenChest() {
@@ -165,62 +224,30 @@ export default function FinalChallengeGame() {
           <TreasureChestSvg open={isChestOpen} />
         </div>
 
-        <ol
-          aria-label="Carte del percorso, trascina per riordinare"
-          className="flex shrink-0 flex-col gap-2"
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
         >
-          {stops.map((stop, index) => {
-            const isCorrect = correctOrderIds[index] === stop.id;
-            return (
-              <li
-                key={stop.id}
-                data-stop-id={stop.id}
-                className={`flex h-16 items-center gap-3 rounded-[20px] px-3 shadow-soft transition-transform ${
-                  draggedId === stop.id ? "scale-[1.02] opacity-75" : ""
-                } ${
-                  isChestOpen && isCorrect
-                    ? "bg-[#e6faef] ring-[3px] ring-[#56c77b]"
-                    : "bg-white"
-                }`}
-              >
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
-                  style={{ backgroundColor: stop.color }}
-                  aria-hidden="true"
-                >
-                  <Icon icon="lucide:landmark" className="h-5 w-5" />
-                </div>
-                <span className="min-w-0 flex-1 text-[15px] font-extrabold text-text">
-                  {stop.name} · Tappa {stop.order}
-                </span>
-                {isChestOpen ? (
-                  <Icon
-                    icon="lucide:check"
-                    aria-label="Carta in posizione corretta"
-                    className="h-5 w-5 shrink-0 stroke-3 text-[#258d58]"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={`Trascina per spostare ${stop.name}. Usa le frecce su e giù per riordinare.`}
-                    className="flex h-10 w-8 shrink-0 touch-none cursor-grab items-center justify-center text-[#9aa8aa] active:cursor-grabbing"
-                    onPointerDown={(event) => {
-                      event.preventDefault();
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                      setDraggedId(stop.id);
-                    }}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    onPointerCancel={() => setDraggedId(null)}
-                    onKeyDown={(event) => handleHandleKeyDown(event, stop.id)}
-                  >
-                    <Icon icon="lucide:grip-vertical" className="h-5 w-5" />
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+          <SortableContext
+            items={stops.map((stop) => stop.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <ol
+              aria-label="Carte del percorso, trascina per riordinare"
+              className="flex shrink-0 flex-col gap-2"
+            >
+              {stops.map((stop, index) => (
+                <SortableStopCard
+                  key={stop.id}
+                  stop={stop}
+                  isCorrect={correctOrderIds[index] === stop.id}
+                  isChestOpen={isChestOpen}
+                />
+              ))}
+            </ol>
+          </SortableContext>
+        </DndContext>
 
         <div className="mt-4 flex justify-center">
           <div
