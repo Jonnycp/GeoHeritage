@@ -29,7 +29,7 @@ export default function Pills({
 
   return (
     <div
-      className={`pointer-events-none relative z-10 flex shrink-0 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${containerClasses} ${className}`}
+      className={`pointer-events-none relative z-10 flex shrink-0 items-center overflow-x-auto [scrollbar:none] [&::-webkit-scrollbar]:hidden ${containerClasses} ${className}`}
     >
       {options.map((option) => {
         const id = typeof option === "string" ? option : option.id;
