@@ -21,7 +21,7 @@ export default function ToggleSwitch({
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-      } ${checked ? "bg-[#1aa994]" : "bg-[#d6e7e4]"}`}
+      } ${checked ? "bg-secondary" : "bg-secondary/20"}`}
     >
       <span
         className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ${
