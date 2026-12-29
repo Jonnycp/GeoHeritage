@@ -11,7 +11,7 @@ import NoRoute from "../../components/route/NoRoute";
 import MapMarker from "../../components/map/MapMarker";
 import UserPosition from "../../components/map/UserPosition";
 import GeolocalizeButton from "../../components/map/GeolocalizeButton";
-import Modal from "../../components/layout/Modal";
+import GameExitModal from "../../components/game/GameExitModal";
 import ProgressBar from "../../components/ui/ProgressBar";
 
 interface RouteProgress {
@@ -155,7 +155,6 @@ export default function GameMode() {
       : "Geolocalizzazione non supportata dal browser.",
   );
   const [geofenceState, setGeofenceState] = useState<GeofenceState>("INACTIVE");
-  const [challengeNotice, setChallengeNotice] = useState<string | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showArrivalScreen, setShowArrivalScreen] = useState(false);
   const arrivalNotifiedRef = useRef(false);
@@ -582,19 +581,12 @@ export default function GameMode() {
 
                   {/* Stato geofence raggiunto o stato offline/sincronizzazione */}
                   {isInsideGeofence ? (
-                    <div className="mt-3 flex flex-col gap-2">
-                      {challengeNotice && (
-                        <p className="text-center text-xs font-bold text-secondary-darker">
-                          {challengeNotice}
-                        </p>
-                      )}
+                    <div className="mt-3">
                       <Button
                         variant="primary"
                         className="py-2.5 text-base"
                         onClick={() =>
-                          setChallengeNotice(
-                            `Sei dentro l'area di ${nextStop.name}! (schermata sfida/quiz in arrivo)`,
-                          )
+                          navigate(`/percorso/${route.id}/tappa/${nextStop.id}`)
                         }
                       >
                         Sei arrivato! Avvia sfida
@@ -636,48 +628,19 @@ export default function GameMode() {
           totalStops={totalStops}
           onDiscoverStory={() => {
             setShowArrivalScreen(false);
-            setChallengeNotice(
-              `La storia di ${nextStop.name} sarà disponibile a breve.`,
-            );
+            navigate(`/percorso/${route.id}/tappa/${nextStop.id}`);
           }}
           onClose={() => setShowArrivalScreen(false)}
         />
       )}
 
-      <Modal open={showExitConfirm} onClose={() => setShowExitConfirm(false)}>
-        <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ff6b6b]/15 text-[#d94848]">
-            <Icon icon="lucide:log-out" className="h-7 w-7" />
-          </div>
-
-          <h2
-            id="exit-dialog-title"
-            className="mt-4 font-title text-xl font-bold text-text"
-          >
-            Vuoi uscire dalla partita?
-          </h2>
-          <p className="mt-2 text-sm font-semibold text-text-darker">
-            Stai per uscire da «{route.title}». I progressi completati finora
-            resteranno salvati.
-          </p>
-
-          <div className="mt-6 flex flex-col gap-3">
-            <Button
-              variant="secondary"
-              onClick={() => setShowExitConfirm(false)}
-            >
-              Continua a giocare
-            </Button>
-            <Button
-              variant="primary"
-              className="!bg-[#ff6b6b] !shadow-[0_6px_0_#c94141]"
-              onClick={handleConfirmExit}
-            >
-              Esci dalla partita
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <GameExitModal
+        open={showExitConfirm}
+        title="Vuoi uscire dalla partita?"
+        description={`Stai per uscire da «${route.title}». I progressi completati finora resteranno salvati.`}
+        onCancel={() => setShowExitConfirm(false)}
+        onConfirm={handleConfirmExit}
+      />
     </main>
   );
 }
