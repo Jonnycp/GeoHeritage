@@ -128,7 +128,7 @@ export default function Profile() {
           />
 
           {/* Top buttons: Modifica (matita) e Impostazioni (ingranaggio Iconify lucide:settings) */}
-          <div className="relative z-10 flex items-center justify-between">
+          <div className="relative z-20 flex items-center justify-between">
             <Button
               variant="pill"
               aria-label="Modifica username"
