@@ -6,3 +6,4 @@ export * from "./game.ts";
 export * from "./social.ts";
 export * from "./ente.ts";
 export * from "./sync.ts";
+export * from "./api.ts";
