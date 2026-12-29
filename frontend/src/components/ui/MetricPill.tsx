@@ -4,7 +4,7 @@ interface MetricPillProps {
   icon: ReactNode;
   value: string | number;
   label: string;
-  layout?: "row" | "stacked";
+  layout?: "row" | "stacked" | "pill";
   className?: string;
 }
 
@@ -15,6 +15,21 @@ export default function MetricPill({
   layout = "row",
   className = "",
 }: MetricPillProps) {
+  if (layout === "pill") {
+    return (
+      <div
+        role="group"
+        aria-label={`${label}: ${value}`}
+        className={`inline-flex items-center justify-center gap-2 rounded-full bg-white px-2 py-2 text-xs font-extrabold text-text shadow-soft ${className}`}
+      >
+        <span className="shrink-0" aria-hidden="true">
+          {icon}
+        </span>
+        <span>{value}</span>
+      </div>
+    );
+  }
+
   if (layout === "stacked") {
     return (
       <div
