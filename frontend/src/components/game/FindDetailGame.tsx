@@ -9,11 +9,16 @@ import {
   preloadReferenceImage,
   type ImageComparisonResult,
 } from "../../utils/imageSimilarity";
+import {
+  cropImageToDataUrl,
+  getCameraErrorMessage,
+  readFileAsDataUrl,
+  setTrackTorch,
+  stopMediaStream,
+  supportsTorch,
+} from "../../utils/camera";
 import type { GameChallengeResult } from "../../utils/gameUtils";
-import gabbianoMascot from "../../assets/mascot/gabbianoFelice.svg";
-
-type TorchCapabilities = MediaTrackCapabilities & { torch?: boolean };
-type TorchConstraintSet = MediaTrackConstraintSet & { torch?: boolean };
+import gabbianoMascot from "../../../assets/mascot/gabbianoFelice.svg";
 
 export interface FindDetailData {
   id: string;
@@ -67,7 +72,7 @@ export default function FindDetailGame({
     let cancelled = false;
 
     function stopCurrentStream() {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      stopMediaStream(streamRef.current);
       streamRef.current = null;
     }
 
@@ -96,7 +101,7 @@ export default function FindDetailGame({
         });
 
         if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
+          stopMediaStream(stream);
           return;
         }
 
@@ -108,17 +113,11 @@ export default function FindDetailGame({
           await video.play();
         }
 
-        const videoTrack = stream.getVideoTracks()[0];
-        const caps = videoTrack?.getCapabilities?.() as
-          | TorchCapabilities
-          | undefined;
-        setTorchSupported(Boolean(caps?.torch));
+        setTorchSupported(supportsTorch(stream));
         setCameraReady(true);
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          setCameraError(
-            "Permesso fotocamera negato o nessuna camera attiva. Usa la galleria in basso a sinistra per testare."
-          );
+          setCameraError(getCameraErrorMessage(error));
         }
       }
     }
@@ -132,57 +131,43 @@ export default function FindDetailGame({
   }, [facingMode]);
 
   async function handleToggleTorch() {
-    const track = streamRef.current?.getVideoTracks()[0];
-    if (!track || !torchSupported) return;
-
+    if (!torchSupported) return;
     const nextTorch = !torchOn;
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: nextTorch } as TorchConstraintSet],
-      });
-      setTorchOn(nextTorch);
-    } catch {
-      setTorchSupported(false);
-    }
+    const ok = await setTrackTorch(streamRef.current, nextTorch);
+    if (ok) setTorchOn(nextTorch);
+    else setTorchSupported(false);
   }
 
   function handleCapture() {
     const video = videoRef.current;
     if (!video || !cameraReady || video.videoWidth === 0) return;
 
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    const cropSize = Math.floor(Math.min(vw, vh) * 0.72);
-    const sx = Math.floor((vw - cropSize) / 2);
-    const sy = Math.floor((vh - cropSize) / 2);
+    const image = cropImageToDataUrl(video, video.videoWidth, video.videoHeight, {
+      outputWidth: 320,
+      outputHeight: 320,
+      cropScale: 0.72,
+      quality: 0.9,
+    });
+    if (!image) return;
 
-    const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 320;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, 320, 320);
-    setCapturedImage(canvas.toDataURL("image/jpeg", 0.9));
+    setCapturedImage(image);
     setComparisonResult(null);
     setMlError(null);
   }
 
-  function handleGalleryChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleGalleryChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setCapturedImage(reader.result);
-        setComparisonResult(null);
-        setMlError(null);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setCapturedImage(dataUrl);
+      setComparisonResult(null);
+      setMlError(null);
+    } catch {
+      setMlError("Non riesco a leggere questa foto. Scegline un'altra.");
+    }
   }
 
   async function handleVerifyDetail() {
