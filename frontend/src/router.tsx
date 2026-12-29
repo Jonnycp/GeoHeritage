@@ -22,6 +22,7 @@ import FinalChallengeGame from "./pages/game/FinalChallengeGame";
 import RouteSummary from "./pages/game/RouteSummary";
 
 import { enteRoutes } from "./enteRouter";
+import NotFound from "./pages/NotFound";
 
 
 export const router = createBrowserRouter([
@@ -48,5 +49,7 @@ export const router = createBrowserRouter([
 
   { path: "/friends", Component: Friends },
   { path: "/sync", Component: Sync },
-  { path: "/settings", Component: Settings }
+  { path: "/settings", Component: Settings }, 
+
+  { path: "*", Component: NotFound },
 ]);
