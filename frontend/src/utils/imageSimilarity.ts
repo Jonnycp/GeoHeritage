@@ -3,6 +3,7 @@ import {
   ImageEmbedder,
   type Embedding,
 } from "@mediapipe/tasks-vision";
+import { loadImageElement } from "./camera";
 
 export interface ImageComparisonResult {
   score: number; // da 0 a 1 (es. 0.84 = 84%)
@@ -36,21 +37,6 @@ export function getImageEmbedder(): Promise<ImageEmbedder> {
     });
   }
   return embedderPromise;
-}
-
-/**
- * Carica un URL o dataURL in un HTMLImageElement pronto per MediaPipe
- */
-function loadImageElement(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    if (src.startsWith("http")) {
-      img.crossOrigin = "anonymous";
-    }
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Impossibile caricare l'immagine."));
-    img.src = src;
-  });
 }
 
 /**
