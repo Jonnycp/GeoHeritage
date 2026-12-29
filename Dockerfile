@@ -12,8 +12,8 @@ COPY types types
 COPY backend backend
 COPY frontend frontend
 # URL pubblico dell'app (link dei QR stampati) e flag di test: passali con --build-arg
-ARG VITE_ALLOW_BROWSER=false
-ENV VITE_ALLOW_BROWSER=$VITE_ALLOW_BROWSER
+ARG VITE_MODE=false
+ENV VITE_MODE=$VITE_MODE
 RUN npm run build -w @geoheritage/backend && npm run build -w frontend
 
 FROM node:22-alpine AS api

@@ -25,7 +25,7 @@ services:
       context: .
       target: web
       args:
-        VITE_ALLOW_BROWSER: ${VITE_ALLOW_BROWSER:-false}
+        VITE_MODE: ${VITE_MODE:-false}
     restart: unless-stopped
     depends_on: [api]
     ports:
