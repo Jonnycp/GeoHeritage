@@ -21,8 +21,11 @@ import StopPlay from "./pages/game/StopPlay";
 import FinalChallengeGame from "./pages/game/FinalChallengeGame";
 import RouteSummary from "./pages/game/RouteSummary";
 
+import { enteRoutes } from "./enteRouter";
+
 
 export const router = createBrowserRouter([
+  enteRoutes,
   { path: "/", Component: AccessoQR },
   { path: "/sign-up", Component: RegisterPage },
   {
