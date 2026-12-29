@@ -1,5 +1,5 @@
 type Props = React.ComponentProps<"button"> & {
-  variant?: "primary" | "secondary" | "pill";
+  variant?: "primary" | "secondary" | "pill" | "success" | "danger";
 };
 
 const Button = ({ variant = "primary", className = "", children, ...props }: Props) => {
@@ -12,6 +12,10 @@ const Button = ({ variant = "primary", className = "", children, ...props }: Pro
       "w-full bg-white text-secondary-darker border-2 border-[#CDE9E3] shadow-[0_4px_0_#CDE9E3]",
     pill:
       "gap-2 px-2 py-2! bg-white text-xs font-extrabold flex items-center justify-center shadow-soft",
+    success:
+      "w-full bg-[#2d7a4f] text-white shadow-[0_6px_0_#1f5c3a]",
+    danger:
+      "w-full bg-[#ff6b6b] text-white shadow-[0_6px_0_#c94141]",
   };
 
   return (
