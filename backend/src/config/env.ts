@@ -5,3 +5,16 @@ export const env = {
   smtpUrl: process.env.SMTP_URL ?? "",
   mailFrom: process.env.MAIL_FROM ?? "GeoHeritage <no-reply@geoheritage.local>",
 };
+export const gameRules = {
+  geofence: { enterMeters: 20, exitMeters: 25, dwellMs: 8000 },
+  maxAccuracyToleranceMeters: 35,
+  maxAcceptedAccuracyMeters: 150,
+  maxSpeedMetersPerSecond: 8.5,
+  minAnswerMs: { quiz: 1500, chronology: 2500, detail: 1000, photo: 500 },
+  maxChallengesPerMinute: 12,
+  maxClockSkewMs: 2 * 60 * 1000,
+  maxEventAgeMs: 7 * 24 * 60 * 60 * 1000,
+  flagAfterViolations: 3,
+  livesPerRun: 3,
+  nearbyRadiusMeters: 3000,
+};
