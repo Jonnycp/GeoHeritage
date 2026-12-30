@@ -30,7 +30,7 @@ export interface Me extends PublicUser {
   xpLevelStart: number;
   totalPoints: number;
   /** Ente con cui il giocatore si è registrato (QR scansionato). */
-  homeEnte?: { id: string; name: string; avatarSeed: string };
+  homeEnte?: { id: string; name: string; userImageUrl?: string };
   ente?: EnteProfile;
   createdAt: string;
 }

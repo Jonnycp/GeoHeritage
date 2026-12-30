@@ -142,7 +142,7 @@ function toFinale(route: RouteDoc): FinaleDefinition {
 
 async function enteInfo(ids: Types.ObjectId[]) {
   const users = await UserRepository.findManyByIds(ids);
-  return new Map(users.map((u) => [String(u._id), { id: String(u._id), name: u.ente?.name ?? u.nickname, avatarSeed: u.avatarSeed }]));
+  return new Map(users.map((u) => [String(u._id), { id: String(u._id), name: u.ente?.name ?? u.nickname, ...(u.userImageUrl ? { userImageUrl: u.userImageUrl } : {}) }]));
 }
 
 /** Ultimi giocatori distinti per percorso (pillola avatar della card). */
@@ -155,8 +155,16 @@ async function recentPlayers(routeIds: Types.ObjectId[]) {
   ]);
   const all = rows.flatMap((r) => r.users);
   const users = await UserRepository.findManyByIds(all);
-  const seed = new Map(users.map((u) => [String(u._id), u.avatarSeed]));
-  return new Map(rows.map((r) => [String(r._id), r.users.map((u) => ({ id: String(u), avatarSeed: seed.get(String(u)) ?? "?" }))]));
+  const images = new Map(users.map((u) => [String(u._id), u.userImageUrl]));
+  return new Map(
+    rows.map((r) => [
+      String(r._id),
+      r.users.map((u) => {
+        const userImageUrl = images.get(String(u));
+        return { id: String(u), ...(userImageUrl ? { userImageUrl } : {}) };
+      }),
+    ]),
+  );
 }
 
 export const RouteService = {
@@ -169,7 +177,7 @@ export const RouteService = {
       description: r.description ?? "",
       ...(r.imageUrl ? { imageUrl: r.imageUrl } : {}),
       area: r.area ?? "",
-      ente: entes.get(String(r.enteId)) ?? { id: String(r.enteId), name: "Ente", avatarSeed: "ente" },
+      ente: entes.get(String(r.enteId)) ?? { id: String(r.enteId), name: "Ente" },
       durationMinutes: r.durationMinutes ?? 60,
       distanceKm: r.distanceKm ?? 0,
       difficulty: (r.difficulty ?? "facile") as RouteSummary["difficulty"],

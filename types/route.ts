@@ -27,17 +27,18 @@ export interface RouteSummary {
   description: string;
   imageUrl?: string;
   area: string;
-  ente: { id: string; name: string; avatarSeed: string };
+  ente: { id: string; name: string; userImageUrl?: string };
   durationMinutes: number;
   distanceKm: number;
   difficulty: RouteDifficulty;
   rating: number;
   ratingsCount: number;
   plays: number;
-  recentPlayers: { id: string }[];
+  recentPlayers: { id: string; userImageUrl?: string }[];
   badge?: string;
   stopsCount: number;
-  stops: Stop[];
+  stops: Pick<Stop, "id" | "order" | "name" | "shortName" | "lat" | "lng" | "color" | "landmarkType">[];
+  distanceMeters?: number;
   publishedAt?: string;
   version: number;
 }
@@ -59,7 +60,7 @@ export interface Stop {
 }
 
 /** Pacchetto culturale scaricabile per il gioco offline. */
-export interface RoutePackage extends Omit<RouteSummary, "stops"> {
+export interface RoutePackage extends Omit<RouteSummary, "stops" | "distanceMeters"> {
   stops: Stop[];
   finale: FinaleDefinition;
   answerSalt: string;

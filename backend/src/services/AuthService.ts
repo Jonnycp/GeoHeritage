@@ -101,7 +101,6 @@ async function createPlayer(email: string, signup: PlayerSignup) {
     nickname: signup.nickname,
     nicknameLower: signup.nickname.toLowerCase(),
     role: "player",
-    avatarSeed: signup.nickname,
     homeEnteId: ente._id as Types.ObjectId,
     homeQrCodeId: qr._id,
   });
@@ -116,7 +115,6 @@ async function createEnte(email: string, data: EnteSignup) {
     nickname,
     nicknameLower: nickname.toLowerCase(),
     role: "ente",
-    avatarSeed: data.name,
     ente: { ...data, status: "pending" },
   });
 }

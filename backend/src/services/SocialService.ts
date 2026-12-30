@@ -8,7 +8,12 @@ import { SocialRepository } from "../data/repositories/SocialRepository.ts";
 import { AppError, notFound } from "../utils/errors.ts";
 import { levelFromXp } from "./levels.ts";
 
-const pub = (u: UserDoc) => ({ id: String(u._id), nickname: u.nickname, avatarSeed: u.avatarSeed, level: levelFromXp(u.xp ?? 0).level });
+const pub = (u: UserDoc) => ({
+  id: String(u._id),
+  nickname: u.nickname,
+  ...(u.userImageUrl ? { userImageUrl: u.userImageUrl } : {}),
+  level: levelFromXp(u.xp ?? 0).level,
+});
 
 function weekStart() {
   const d = new Date();

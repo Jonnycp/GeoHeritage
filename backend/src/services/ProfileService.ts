@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import type { CollectedCard, DiaryEntry, Me, ProfileStats } from "@geoheritage/types";
+import type { CollectedCard, DiaryEntry, IllustrationKind, Me, ProfileStats } from "@geoheritage/types";
 import type { UserDoc } from "../data/models/User.ts";
 import { UserRepository } from "../data/repositories/UserRepository.ts";
 import { RunRepository } from "../data/repositories/RunRepository.ts";
@@ -16,13 +16,13 @@ export const ProfileService = {
     let homeEnte: Me["homeEnte"];
     if (user.homeEnteId) {
       const e = await UserRepository.findById(user.homeEnteId);
-      if (e) homeEnte = { id: String(e._id), name: e.ente?.name ?? e.nickname, avatarSeed: e.avatarSeed };
+      if (e) homeEnte = { id: String(e._id), name: e.ente?.name ?? e.nickname, ...(e.userImageUrl ? { userImageUrl: e.userImageUrl } : {}) };
     }
     return {
       id: String(user._id),
       email: user.email,
       nickname: user.nickname,
-      avatarSeed: user.avatarSeed,
+      ...(user.userImageUrl ? { userImageUrl: user.userImageUrl } : {}),
       role: user.role as Me["role"],
       level: lv.level,
       xp: user.xp ?? 0,
@@ -70,7 +70,7 @@ export const ProfileService = {
       }),
       friendsCount: friends.length,
       friendsPlayingNow: new Set(active.map((r) => String(r.userId))).size,
-      friendPreview: friends.slice(0, 4).map((f) => ({ id: String(f._id), nickname: f.nickname, avatarSeed: f.avatarSeed })),
+      friendPreview: friends.slice(0, 4).map((f) => ({ id: String(f._id), nickname: f.nickname, ...(f.userImageUrl ? { userImageUrl: f.userImageUrl } : {}) })),
     };
   },
 
@@ -97,7 +97,7 @@ export const ProfileService = {
           stopId: stop.id,
           title: stop.card?.title || stop.shortName || stop.name || "",
           ...(stop.card?.imageUrl || stop.imageUrl ? { imageUrl: (stop.card?.imageUrl || stop.imageUrl) as string } : {}),
-          landmarkType: stop.landmarkType ?? "square",
+          landmarkType: (stop.landmarkType ?? "square") as IllustrationKind,
           ...(stop.card?.year ? { year: stop.card.year } : {}),
           ...(at ? { collectedAt: at.toISOString() } : {}),
           rarityPercent: Math.round((n / Math.max(1, total)) * 100),

@@ -11,7 +11,7 @@ export interface EnteDashboard {
   rating: number;
   ratingsCount: number;
   playsLast7Days: { day: string; plays: number }[];
-  leaderboard: { nickname: string; avatarSeed: string; points: number }[];
+  leaderboard: { nickname: string; userImageUrl?: string; points: number }[];
   routes: EnteRouteRow[];
 }
 
@@ -112,7 +112,7 @@ export interface EnteQrStats {
 export interface EntePlayerRow {
   id: string;
   nickname: string;
-  avatarSeed: string;
+  userImageUrl?: string;
   points: number;
   routesPlayed: number;
   lastPlayedAt?: string;

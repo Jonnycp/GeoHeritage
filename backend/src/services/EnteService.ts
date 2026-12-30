@@ -228,7 +228,7 @@ function toPlayerFinale(finale: EnteFinaleDraft, salt: string): FinaleDefinition
   return result;
 }
 
-function playerPackage(route: RouteDocument, draft: EnteRouteDraft, enteName: string, avatarSeed: string): RoutePackage {
+function playerPackage(route: RouteDocument, draft: EnteRouteDraft, enteName: string, userImageUrl?: string | null): RoutePackage {
   if (draft.stops.length === 0) throw badRequest("ROUTE_NOT_PREVIEWABLE", "Aggiungi almeno una tappa per visualizzare l'anteprima.");
 
   const stops: Stop[] = draft.stops.map((stop) => ({
@@ -262,7 +262,7 @@ function playerPackage(route: RouteDocument, draft: EnteRouteDraft, enteName: st
     description: draft.description,
     ...(draft.imageUrl ? { imageUrl: draft.imageUrl } : {}),
     area: draft.area,
-    ente: { id: route.enteId.toString(), name: enteName, avatarSeed },
+    ente: { id: route.enteId.toString(), name: enteName, ...(userImageUrl ? { userImageUrl } : {}) },
     durationMinutes: draft.durationMinutes,
     distanceKm: route.distanceKm,
     difficulty: draft.difficulty,
@@ -366,7 +366,7 @@ export const EnteService = {
     const ratingsCount = routes.reduce((sum, route) => sum + route.ratingsCount, 0);
     const ratingSum = routes.reduce((sum, route) => sum + route.ratingSum, 0);
     const leaderUsers = await UserModel.find({ _id: { $in: leaders.map((leader) => leader._id) } })
-      .select("nickname avatarSeed")
+      .select("nickname userImageUrl")
       .lean()
       .exec();
     const usersById = new Map(leaderUsers.map((user) => [user._id.toString(), user]));
@@ -394,7 +394,7 @@ export const EnteService = {
       playsLast7Days,
       leaderboard: leaders.flatMap((leader) => {
         const user = usersById.get(leader._id.toString());
-        return user ? [{ nickname: user.nickname, avatarSeed: user.avatarSeed, points: leader.points }] : [];
+        return user ? [{ nickname: user.nickname, ...(user.userImageUrl ? { userImageUrl: user.userImageUrl } : {}), points: leader.points }] : [];
       }),
       routes: routes.map(toRouteRow),
     };
@@ -499,14 +499,14 @@ export const EnteService = {
       { new: true },
     ).exec();
     if (!qr) throw notFound("Codice QR");
-    const user = await UserModel.findById(qr.enteId).select("ente avatarSeed").exec();
+    const user = await UserModel.findById(qr.enteId).select("ente userImageUrl").exec();
     if (!user?.ente) throw notFound("Ente");
     await QrScanModel.create({ qrCodeId: qr._id, enteId: qr.enteId });
     return {
       id: user._id.toString(),
       name: user.ente.name,
       city: user.ente.city,
-      avatarSeed: user.avatarSeed,
+      ...(user.userImageUrl ? { userImageUrl: user.userImageUrl } : {}),
       verified: user.ente.status === "approved",
       qrCodeId: qr._id.toString(),
     };
@@ -630,8 +630,8 @@ export const EnteService = {
   async preview(enteId: Types.ObjectId, routeId: string): Promise<RoutePackage> {
     const route = await findOwnedRoute(enteId, routeId);
     if (!route) throw notFound("Percorso");
-    const user = await UserModel.findById(enteId).select("ente avatarSeed").lean().exec();
+    const user = await UserModel.findById(enteId).select("ente userImageUrl").lean().exec();
     if (!user?.ente) throw new AppError(409, "ENTE_PROFILE_MISSING", "Profilo ente non disponibile.");
-    return playerPackage(route, toDraft(route), user.ente.name, user.avatarSeed);
+    return playerPackage(route, toDraft(route), user.ente.name, user.userImageUrl);
   },
 };

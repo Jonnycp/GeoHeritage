@@ -33,7 +33,7 @@ const UserSchema = new Schema(
     nickname: { type: String, required: true, trim: true },
     nicknameLower: { type: String, required: true, unique: true, lowercase: true, trim: true },
     role: { type: String, enum: USER_ROLES, required: true, default: "player", index: true },
-    avatarSeed: { type: String, required: true },
+    userImageUrl: { type: String },
     xp: { type: Number, required: true, default: 0 },
     totalPoints: { type: Number, required: true, default: 0 },
     homeEnteId: { type: Types.ObjectId, ref: "User" },

@@ -16,7 +16,7 @@ export interface EnteLookup {
   id: string;
   name: string;
   city: string;
-  avatarSeed: string;
+  userImageUrl?: string;
   verified: boolean;
   qrCodeId: string;
 }

@@ -37,7 +37,6 @@ if (!ente) {
     nickname: "InfoPoint Bari Vecchia",
     nicknameLower: "infopoint bari vecchia",
     role: "ente",
-    avatarSeed: "InfoPoint Bari Vecchia",
     ente: { name: "InfoPoint Bari Vecchia", city: "Bari", address: "Piazza del Ferrarese 29", vatNumber: "01234567890", status: "approved" },
   });
 }
@@ -176,7 +175,7 @@ const main = await RouteModel.findOne({ title: "Tracce di San Nicola" });
 const qr = await QrCodeModel.findOne({ code: "BARI-VECCHIA-7F3K" });
 for (const [i, [name, points]] of demo.entries()) {
   if (await UserModel.findOne({ nicknameLower: name.toLowerCase() })) continue;
-  const u = await UserModel.create({ email: `${name.toLowerCase()}@demo.geoheritage.it`, nickname: name, nicknameLower: name.toLowerCase(), avatarSeed: name, xp: points, totalPoints: points, homeEnteId: ente._id, homeQrCodeId: qr?._id });
+  const u = await UserModel.create({ email: `${name.toLowerCase()}@demo.geoheritage.it`, nickname: name, nicknameLower: name.toLowerCase(), xp: points, totalPoints: points, homeEnteId: ente._id, homeQrCodeId: qr?._id });
   if (main) {
     const started = new Date(Date.now() - (i % 6) * 24 * 3600 * 1000 - 3 * 3600 * 1000);
     await RunModel.create({ _id: crypto.randomUUID(), userId: u._id, routeId: main._id, enteId: ente._id, status: i < 4 ? "completed" : "in_progress", startedAt: started, finishedAt: i < 4 ? new Date(started.getTime() + 84 * 60 * 1000) : undefined, completedStopIds: main.stops.slice(0, i < 4 ? 5 : 2).map((s) => s.id), points, rating: i < 4 ? 5 - (i % 2) : undefined, lastEventAt: started });
