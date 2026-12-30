@@ -8,6 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { MAP_STYLE_URL } from "./mapStyle";
 import MapMarker from "./MapMarker";
 import type { MapStop } from "./MapMarker";
+export type { MapStop };
 import GeolocalizeButton from "./GeolocalizeButton";
 import { useGeolocation } from "../../hooks/useGeolocation";
 import UserPosition from "./UserPosition";
@@ -15,18 +16,22 @@ import UserPosition from "./UserPosition";
 interface ExploreMapProps {
   stops: MapStop[];
   onSelectStop?: (stop: MapStop) => void;
+  onMapClick?: (coords: { lat: number; lng: number }) => void;
   showGeolocate?: boolean;
   showLabels?: boolean;
   fitBounds?: boolean;
+  routeColor?: string;
   selectedStopId?: number | undefined;
 }
 
 function ExploreMap({
   stops,
   onSelectStop,
+  onMapClick,
   showGeolocate = true,
   showLabels = true,
   fitBounds = false,
+  routeColor = "#22b8a5",
   selectedStopId,
 }: ExploreMapProps) {
   const mapRef = useRef<MapRef>(null);
@@ -82,6 +87,7 @@ function ExploreMap({
         pitch: fitBounds ? 0 : 35,
       }}
       onLoad={handleMapLoad}
+      onClick={(e) => onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
       style={{ width: "100%", height: "100%" }}
       mapStyle={MAP_STYLE_URL}
       attributionControl={false}
@@ -100,7 +106,7 @@ function ExploreMap({
           id="route-layer"
           type="line"
           paint={{
-            "line-color": "#22b8a5",
+            "line-color": routeColor,
             "line-width": 5,
             "line-dasharray": [0.2, 2],
           }}

@@ -46,7 +46,7 @@ export default function EnteMapCanvas({
         showLabels={false}
         fitBounds
         routeColor="#ff8a3d"
-        selectedStopId={selectedStopId}
+        selectedStopId={selectedStopId ?? undefined}
         onSelectStop={(clicked) => onSelectStop(Number(clicked.id))}
         onMapClick={({ lat, lng }) => onAddStopAt({ x: 50, y: 50, lat, lng })}
       />
