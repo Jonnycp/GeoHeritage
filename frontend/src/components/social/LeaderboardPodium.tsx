@@ -76,7 +76,7 @@ export default function LeaderboardPodium({
                   {player.user.nickname}
                 </p>
                 <p className="mt-0.5 text-xs font-extrabold tabular-nums text-secondary-darker">
-                  {player.allTimePoints.toLocaleString("it-IT")} pt
+                  {player.points.toLocaleString("it-IT")} pt
                 </p>
               </button>
             ) : (

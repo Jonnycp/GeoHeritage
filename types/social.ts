@@ -1,4 +1,26 @@
-import type { PublicUser } from "./user";
+import type { PublicUser } from "./user.ts";
+
+export type IllustrationKind =
+  | "basilica"
+  | "arch"
+  | "square"
+  | "cathedral"
+  | "focaccia"
+  | "orecchiette"
+  | "pier"
+  | "theater"
+  | "castle"
+  | "campus"
+  | "default";
+
+export interface Badge {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  unlockedAt?: string;
+  isNew?: boolean;
+}
 
 export interface CollectedCard {
   id: string;
@@ -6,35 +28,27 @@ export interface CollectedCard {
   routeTitle: string;
   stopId: string;
   title: string;
+  imageUrl?: string;
   landmarkType: IllustrationKind;
-  collectedAt?: Date;
-  rarityPercent: number; //percentuale di rarità calcolata in base al numero di collezionisti che l'hanno sbloccata
+  year?: string;
+  collectedAt?: string;
+  rarityPercent: number;
   favorite: boolean;
   locked: boolean;
 }
 
-export type IllustrationKind =
-  | "basilica"
-  | "arco"
-  | "piazza"
-  | "cattedrale"
-  | "focaccia"
-  | "orecchiette"
-  | "molo"
-  | "teatro"
-  | "castello"
-  | "default";
-
-export interface LeaderboardEntry {
-  rank: number;
-  user: PublicUser;
-  weeklyPoints: number;
-  allTimePoints: number;
-  isFriend: boolean;
+export interface ProfileStats {
+  streakDays: number;
+  routesCompleted: number;
+  stopsCompleted: number;
+  totalPoints: number;
+  badges: Badge[];
+  friendsCount: number;
+  friendsPlayingNow: number;
+  friendPreview: { id: string; nickname: string; userImageUrl?: string }[];
 }
 
 export interface DiaryEntry {
-  id: string;
   runId: string;
   routeId: string;
   routeTitle: string;
@@ -44,18 +58,25 @@ export interface DiaryEntry {
   stopsTotal: number;
   durationSeconds?: number;
   points: number;
-  photos: { id: string; url: string; caption?: string; isFavorite: boolean; isSelfie: boolean }[];
+  photos: { id: string; url: string; caption?: string; favorite: boolean; selfie: boolean }[];
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  user: PublicUser;
+  points: number;
+  isMe: boolean;
+}
+
+export interface Friend extends PublicUser {
+  points: number;
+  isPlaying: boolean;
+  currentRouteTitle?: string;
+  lastSeenAt?: string;
 }
 
 export interface FriendRequest {
   id: string;
   from: PublicUser & { points: number };
   createdAt: string;
-}
-
-export interface Friend extends PublicUser {
-  points: number;
-  isPlaying: boolean;
-  currentRouteName?: string;
-  lastSeenLabel?: string;
 }

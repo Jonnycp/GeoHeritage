@@ -79,7 +79,7 @@ export default function DiaryEntryCard({
             key={photo.id}
             photo={photo}
             onSelect={() => onSelectPhoto(entry, photo)}
-            onToggleFavorite={() => onToggleFavorite(entry.id, photo.id)}
+            onToggleFavorite={() => onToggleFavorite(entry.runId, photo.id)}
           />
         ))}
       </div>

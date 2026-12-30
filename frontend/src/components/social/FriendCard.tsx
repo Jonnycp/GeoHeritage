@@ -8,8 +8,8 @@ interface FriendCardProps {
 export default function FriendCard({ friend, onClick }: FriendCardProps) {
   const initial = friend.nickname.trim().charAt(0).toUpperCase() || "?";
   const statusText = friend.isPlaying
-    ? `Sta giocando${friend.currentRouteName ? ` · ${friend.currentRouteName}` : ""}`
-    : (friend.lastSeenLabel ?? "Offline");
+    ? `Sta giocando${friend.currentRouteTitle ? ` · ${friend.currentRouteTitle}` : ""}`
+    : (friend.lastSeenAt ?? "Offline");
 
   return (
     <button

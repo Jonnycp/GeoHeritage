@@ -78,6 +78,7 @@ export default function CollectionCardTile({
       <div className="mt-2">
         <CardIllustration
           illustrationKind={card.landmarkType}
+          imageUrl={card.imageUrl}
           locked={card.locked}
           sizeClass="h-24 w-24"
         />

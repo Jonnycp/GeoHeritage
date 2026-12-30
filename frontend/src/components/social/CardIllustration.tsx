@@ -12,31 +12,32 @@ import { type IllustrationKind } from "@geoheritage/types";
 
 const SVG_MAP: Record<IllustrationKind, string> = {
   basilica: basilicaSvg,
-  arco: arcoSvg,
-  piazza: piazzaSvg,
-  cattedrale: cattedraleSvg,
+  arch: arcoSvg,
+  square: piazzaSvg,
+  cathedral: cattedraleSvg,
   focaccia: focacciaSvg,
   orecchiette: orecchietteSvg,
-  molo: moloSvg,
-  teatro: teatroSvg,
-  castello: castelloSvg,
+  pier: moloSvg,
+  theater: teatroSvg,
+  castle: castelloSvg,
+  campus: piazzaSvg,
   default: defaultSvg,
 };
 
-
 interface CardIllustrationProps {
   illustrationKind: IllustrationKind;
+  imageUrl?: string;
   locked?: boolean;
   sizeClass?: string;
 }
 
 export default function CardIllustration({
   illustrationKind,
+  imageUrl,
   locked = false,
   sizeClass = "h-24 w-24",
 }: CardIllustrationProps) {
-
-  const svg = SVG_MAP[illustrationKind];
+  const src = imageUrl ?? SVG_MAP[illustrationKind];
 
   return (
     <div
@@ -45,7 +46,7 @@ export default function CardIllustration({
       }`}
     >
       <img
-        src={svg}
+        src={src}
         alt={illustrationKind}
         loading="lazy"
         className="h-full w-full object-cover"

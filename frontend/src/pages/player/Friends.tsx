@@ -50,7 +50,7 @@ export default function Friends() {
       {
         ...req.from,
         isPlaying: false,
-        lastSeenLabel: "Appena aggiunto",
+        lastSeenAt: "Appena aggiunto",
       },
       ...prev,
     ]);

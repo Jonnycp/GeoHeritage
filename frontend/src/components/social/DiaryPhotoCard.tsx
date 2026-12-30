@@ -31,7 +31,7 @@ export default function DiaryPhotoCard({
     ) : (
       <div className="flex h-full w-full flex-col items-center justify-center bg-[#e3f3ef] text-secondary-darker">
         <Icon
-          icon={photo.isSelfie ? "lucide:smile" : "lucide:image"}
+          icon={photo.selfie ? "lucide:smile" : "lucide:image"}
           className="h-7 w-7 opacity-70"
         />
       </div>
@@ -62,15 +62,15 @@ export default function DiaryPhotoCard({
             onToggleFavorite();
           }}
           aria-label={
-            photo.isFavorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"
+            photo.favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"
           }
-          aria-pressed={photo.isFavorite}
+          aria-pressed={photo.favorite}
           className="absolute right-1.5 bottom-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/95 shadow-xs transition-transform active:scale-90"
         >
           <Icon
             icon="lucide:heart"
             className={`h-3.5 w-3.5 stroke-[2.2] transition-colors ${
-              photo.isFavorite
+              photo.favorite
                 ? "fill-[#e85d75] text-[#e85d75]"
                 : "text-slate-300"
             }`}

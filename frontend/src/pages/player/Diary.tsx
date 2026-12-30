@@ -37,8 +37,8 @@ export default function Diary() {
       .map((entry) => {
         const filteredPhotos = entry.photos.filter((photo) =>
           activeFilter === "selfie"
-            ? Boolean(photo.isSelfie)
-            : Boolean(photo.isFavorite),
+            ? Boolean(photo.selfie)
+            : Boolean(photo.favorite),
         );
         return { entry, filteredPhotos };
       })
@@ -50,13 +50,13 @@ export default function Diary() {
 
     setEntries((prev) =>
       prev.map((entry) => {
-        if (entry.id !== entryId) return entry;
+        if (entry.runId !== entryId) return entry;
         return {
           ...entry,
           photos: entry.photos.map((photo) => {
             if (photo.id !== photoId) return photo;
-            nextValue = !photo.isFavorite;
-            return { ...photo, isFavorite: nextValue };
+            nextValue = !photo.favorite;
+            return { ...photo, favorite: nextValue };
           }),
         };
       }),
@@ -64,7 +64,7 @@ export default function Diary() {
 
     setSelectedPhotoState((curr) =>
       curr && curr.entryId === entryId && curr.photo.id === photoId
-        ? { ...curr, photo: { ...curr.photo, isFavorite: nextValue } }
+        ? { ...curr, photo: { ...curr.photo, favorite: nextValue } }
         : curr,
     );
   }
@@ -117,12 +117,12 @@ export default function Diary() {
         {visibleEntries.length > 0 ? (
           visibleEntries.map(({ entry, filteredPhotos }) => (
             <DiaryEntryCard
-              key={entry.id}
+              key={entry.runId}
               entry={{ ...entry, photos: filteredPhotos }}
               onToggleFavorite={handleToggleFavorite}
               onSelectPhoto={(parentEntry, photo) =>
                 setSelectedPhotoState({
-                  entryId: parentEntry.id,
+                  entryId: parentEntry.runId,
                   routeTitle: parentEntry.routeTitle,
                   dateLabel: formatDiaryDate(parentEntry.date),
                   photo,
@@ -170,12 +170,12 @@ export default function Diary() {
                   )
                 }
                 className={`flex-1 cursor-pointer rounded-full py-3 text-sm font-bold shadow-soft transition-transform active:scale-95 ${
-                  selectedPhotoState.photo.isFavorite
+                  selectedPhotoState.photo.favorite
                     ? "bg-[#feeceb]! text-[#e85d75]!"
                     : "bg-slate-100! text-text!"
                 }`}
               >
-                {selectedPhotoState.photo.isFavorite
+                {selectedPhotoState.photo.favorite
                   ? "Nei preferiti ♥"
                   : "Aggiungi ♥"}
               </Button>

@@ -27,23 +27,14 @@ export default function Leaderboard() {
   }
 
   const rankedPlayers = useMemo<LeaderboardEntry[]>(() => {
-    const filtered =
-      scope === "friends"
-        ? players.filter((p) => p.isFriend) //oppure se se stesso?
-        : players;
-
-    return [...filtered]
-      .map((player) => ({
-        ...player,
-        points:
-          timeframe === "week" ? player.weeklyPoints : player.allTimePoints,
-      }))
+    // I filtri "week"/"all_time" e "all"/"friends" verranno delegati al backend (GET /api/leaderboard) nello Step 9.
+    return [...players]
       .sort((a, b) => b.points - a.points)
       .map((player, index) => ({
         ...player,
         rank: index + 1,
       }));
-  }, [players, timeframe, scope]);
+  }, [players]);
 
   const topThree = rankedPlayers.slice(0, 3);
   const restOfRanking = rankedPlayers.slice(3);

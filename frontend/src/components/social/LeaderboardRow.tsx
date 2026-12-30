@@ -10,7 +10,7 @@ export default function LeaderboardRow({
   onClick,
 }: LeaderboardRowProps) {
   const initial = player.user.nickname.trim().charAt(0).toUpperCase() || "?";
-  const isMe = false
+  const isMe = player.isMe;
 
   return (
     <button
@@ -33,7 +33,7 @@ export default function LeaderboardRow({
 
       {/* Avatar */}
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-extrabold text-white"
+        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-extrabold text-white"
       >
         {player.user.userImageUrl ? (
           <img
@@ -57,7 +57,7 @@ export default function LeaderboardRow({
           isMe ? "text-secondary-darker" : "text-text"
         }`}
       >
-        {player.allTimePoints.toLocaleString("it-IT")} pt
+        {player.points.toLocaleString("it-IT")} pt
       </span>
     </button>
   );

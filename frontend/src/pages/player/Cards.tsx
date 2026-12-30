@@ -134,6 +134,7 @@ export default function Cards() {
                 <div className="rounded-full border-2 border-white/80 p-0.5">
                   <CardIllustration
                     illustrationKind={rarestCard.landmarkType}
+                    imageUrl={rarestCard.imageUrl}
                     sizeClass="h-12 w-12"
                   />
                 </div>
@@ -202,6 +203,7 @@ export default function Cards() {
             <div className="flex justify-center">
               <CardIllustration
                 illustrationKind={previewCard.landmarkType}
+                imageUrl={previewCard.imageUrl}
                 locked={previewCard.locked}
                 sizeClass="h-32 w-32"
               />
