@@ -5,12 +5,12 @@ import { gameRules } from "../config/env.ts";
 
 const config: RemoteAppConfig = {
   geofence: gameRules.geofence,
-  sync: { retryIntervalMs: 15000, maxBatch: 50 },
-  nearbyRadiusMeters: 5000,
+  sync: { retryIntervalMs: 30_000, maxBatch: 50 },
+  nearbyRadiusMeters: gameRules.nearbyRadiusMeters,
   map: {
     styleUrl: process.env.MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/liberty",
     tileHosts: ["tiles.openfreemap.org"],
-    offlineZoom: [12, 18],
+    offlineZoom: [13, 17],
   },
   version: "1",
 };
