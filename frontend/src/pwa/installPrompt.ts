@@ -1,10 +1,15 @@
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 let deferred: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
 
 // Chrome/Android: l'evento arriva una sola volta, va intercettato subito all'avvio.
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
-  deferred = e;
+  deferred = e as BeforeInstallPromptEvent;
   for (const l of listeners) l();
 });
 window.addEventListener("appinstalled", () => {
