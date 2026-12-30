@@ -39,7 +39,7 @@ export const chestOrder = (stops: StopDoc[]) =>
   [...stops].sort((a, b) => parseYear(a.card?.year) - parseYear(b.card?.year)).map((s) => s.id);
 
 /** Rimescolamento deterministico (stesso seed => stesso ordine). */
-function seededShuffle<T>(items: T[], seed: string): T[] {
+export function seededShuffle<T>(items: T[], seed: string): T[] {
   const out = [...items];
   let h = parseInt(sha256(seed).slice(0, 8), 16);
   for (let i = out.length - 1; i > 0; i--) {

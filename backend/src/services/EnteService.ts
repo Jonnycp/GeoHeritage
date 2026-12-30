@@ -20,7 +20,9 @@ import { QrCodeModel, QrScanModel } from "../data/models/Qr.ts";
 import { RunModel } from "../data/models/Run.ts";
 import { UserModel } from "../data/models/User.ts";
 import { parseEnteRouteDraft } from "../api/enteSchemas.ts";
+import { qrCodeFor } from "../utils/crypto.ts";
 import { AppError, badRequest, notFound } from "../utils/errors.ts";
+import { chestOrder, seededShuffle } from "./RouteService.ts";
 
 type RouteDocument = NonNullable<Awaited<ReturnType<typeof findOwnedRoute>>>;
 
@@ -100,7 +102,7 @@ function withAnswerHashes(draft: EnteRouteDraft, salt: string) {
         return { ...challenge, answerHash: answerHash(salt, id, challenge.correctOptionId) };
       }
       if (challenge.type === "chronology") {
-        const order = JSON.stringify(challenge.items.map((item) => item.id));
+        const order = challenge.items.map((item) => item.id).join(",");
         return { ...challenge, answerHash: answerHash(salt, id, order) };
       }
       return challenge;
@@ -200,8 +202,8 @@ function toPlayerChallenge(challenge: EnteChallengeDraft, salt: string): Challen
         type: challenge.type,
         points: challenge.points,
         instruction: challenge.instruction,
-        items: challenge.items,
-        answerHash: answerHash(salt, id, JSON.stringify(challenge.items.map((item) => item.id))),
+        items: seededShuffle(challenge.items, `${salt}${id}`),
+        answerHash: answerHash(salt, id, challenge.items.map((item) => item.id).join(",")),
         ...(challenge.mascotHint ? { mascotHint: challenge.mascotHint } : {}),
       };
     case "photo":
@@ -209,8 +211,15 @@ function toPlayerChallenge(challenge: EnteChallengeDraft, salt: string): Challen
   }
 }
 
-function toPlayerFinale(finale: EnteFinaleDraft, salt: string): FinaleDefinition {
+function toPlayerFinale(finale: EnteFinaleDraft, stops: RouteDocument["stops"], salt: string): FinaleDefinition {
   const result: FinaleDefinition = { type: finale.type, points: finale.points };
+  if (finale.type === "chest" || finale.type === "chest_boss" || finale.type === "inventory") {
+    result.chest = {
+      instruction: "Rimetti in ordine le carte che hai raccolto, dalla più antica alla più recente.",
+      answerHash: answerHash(salt, "chest", chestOrder(stops).join(",")),
+      maxAttempts: 3,
+    };
+  }
   if (finale.type === "boss" || finale.type === "chest_boss") {
     result.boss = {
       name: finale.bossName?.trim() || "Guardiano",
@@ -273,7 +282,7 @@ function playerPackage(route: RouteDocument, draft: EnteRouteDraft, enteName: st
     ...(route.badge ? { badge: route.badge } : {}),
     stopsCount: stops.length,
     stops,
-    finale: toPlayerFinale(draft.finale, route.answerSalt),
+    finale: toPlayerFinale(draft.finale, route.stops, route.answerSalt),
     answerSalt: route.answerSalt,
     mediaUrls: [...new Set(mediaUrls)],
     bbox,
@@ -287,6 +296,25 @@ function playerPackage(route: RouteDocument, draft: EnteRouteDraft, enteName: st
 }
 
 export const EnteService = {
+  async ensurePrimaryQr(ente: {
+    _id: Types.ObjectId;
+    ente?: { name?: string | null } | null;
+    nickname: string;
+  }): Promise<EnteQrCode> {
+    const existing = await QrCodeModel.findOne({ enteId: ente._id })
+      .sort({ isPrimary: -1, createdAt: 1 })
+      .exec();
+    if (existing) return toQrCode(existing);
+    const created = await QrCodeModel.create({
+      enteId: ente._id,
+      code: qrCodeFor(ente.ente?.name ?? ente.nickname),
+      label: "Codice principale",
+      placement: "Banco accoglienza",
+      isPrimary: true,
+    });
+    return toQrCode(created);
+  },
+
   async dashboard(enteId: Types.ObjectId): Promise<EnteDashboard> {
     const routes = await RouteModel.find({ enteId }).sort({ updatedAt: -1 }).exec();
     const routeIds = routes.map((route) => route._id);
