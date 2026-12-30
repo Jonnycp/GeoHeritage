@@ -1,9 +1,10 @@
 import type { RemoteAppConfig } from "@geoheritage/types";
 import { Router } from "express";
 import { EnteService } from "../services/EnteService.ts";
+import { gameRules } from "../config/env.ts";
 
 const config: RemoteAppConfig = {
-  geofence: { enterMeters: 25, exitMeters: 40, dwellMs: 5000 },
+  geofence: gameRules.geofence,
   sync: { retryIntervalMs: 15000, maxBatch: 50 },
   nearbyRadiusMeters: 5000,
   map: {
