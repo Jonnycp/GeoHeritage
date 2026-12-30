@@ -54,7 +54,7 @@ const StopSchema = new Schema(
     id: { type: String, required: true },
     order: { type: Number, required: true },
     name: { type: String, required: true },
-    shortName: { type: String, required: true },
+    shortName: { type: String, default: "" },
     lat: { type: Number, required: true },
     lng: { type: Number, required: true },
     color: { type: String, enum: STOP_COLORS, required: true, default: "secondary" },
@@ -62,8 +62,8 @@ const StopSchema = new Schema(
     imageUrl: { type: String },
     story: {
       _id: false,
-      title: { type: String, required: true },
-      text: { type: String, required: true },
+      title: { type: String, default: "" },
+      text: { type: String, default: "" },
       funFact: { type: String },
       audioUrl: { type: String },
       audioDurationSeconds: { type: Number },
@@ -71,7 +71,7 @@ const StopSchema = new Schema(
     challenges: { type: [ChallengeSchema], required: true, default: [] },
     card: {
       _id: false,
-      title: { type: String, required: true },
+      title: { type: String, default: "" },
       imageUrl: { type: String },
       year: { type: String },
     },
