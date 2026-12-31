@@ -1,79 +1,118 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Navigate, useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
+import clouds from "../../../assets/clouds.svg";
+import OtpField from "../../components/auth/OtpField";
 import Logo from "../../components/brand/Logo";
 import Mascot from "../../components/brand/Mascot";
-import clouds from "../../../assets/clouds.svg";
-import Input from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
+import Input from "../../components/ui/Input";
+import { auth } from "../../composition";
+import { pendingEnte } from "../../core/auth/pendingEnte";
+import { ApiError } from "../../data/api/RestApiClient";
+
+const validateNickname = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return "Inserisci un nickname per giocare";
+  if (trimmed.length < 3) return "Il nickname deve avere almeno 3 caratteri";
+  return undefined;
+};
+
+const validateEmail = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return "Inserisci la tua email";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    return "Inserisci un indirizzo email valido";
+  }
+  return undefined;
+};
 
 const Register = () => {
   const navigate = useNavigate();
+  const ente = pendingEnte.get();
 
+  const [step, setStep] = useState<"form" | "otp">("form");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [errors, setErrors] = useState<{ email?: string; username?: string }>(
-    {},
-  );
-  const [isDisabled, setIsDisabled] = useState(true);
+  const [otp, setOtp] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
-    if (!username && !email) return;
+    if (cooldown <= 0) return;
+    const t = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [cooldown]);
 
-    const usernameError = validateNickname(username);
-    const emailError = validateEmail(email);
+  if (!ente) {
+    return <Navigate to="/" replace />;
+  }
 
-    if (usernameError || emailError) {
-      setErrors({ username: usernameError, email: emailError });
-      setIsDisabled(true);
-    } else {
-      setErrors({});
-      setIsDisabled(false);
-    }
-  }, [username, email]);
+  const usernameError = username ? validateNickname(username) : undefined;
+  const emailError = email ? validateEmail(email) : undefined;
+  const formValid = !validateNickname(username) && !validateEmail(email);
 
-  const validateNickname = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed) return "Inserisci un nickname per giocare";
-    if (trimmed.length < 3) return "Il nickname deve avere almeno 3 caratteri";
-    return undefined;
-  };
-
-  const validateEmail = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed) return "Inserisci la tua email";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      return "Inserisci un indirizzo email valido";
-    }
-    return undefined;
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsDisabled(false);
-
-    const usernameError = validateNickname(username);
-    const emailError = validateEmail(email);
-
-    if (usernameError || emailError) {
-      setErrors({ username: usernameError, email: emailError });
-      setIsDisabled(true);
-      return;
+  const sendOtp = async () => {
+    const nickname = username.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (validateNickname(nickname) || validateEmail(normalizedEmail)) return;
+    setLoading(true);
+    setSubmitError(null);
+    setInfo(null);
+    try {
+      await auth.requestOtp(normalizedEmail, { nickname });
+      setOtp("");
+      setCooldown(30);
+      setStep("otp");
+    } catch (e) {
+      setSubmitError(
+        e instanceof ApiError
+          ? e.message
+          : "Non riesco a inviare il codice. Controlla la connessione e riprova.",
+      );
+    } finally {
+      setLoading(false);
     }
   };
+
+  const verifyOtp = async (code: string) => {
+    setLoading(true);
+    setSubmitError(null);
+    try {
+      await auth.verify(email.trim().toLowerCase(), code, {
+        player: { nickname: username.trim(), enteCode: ente.code },
+      });
+      pendingEnte.clear();
+      navigate("/home", { replace: true });
+    } catch (e) {
+      setSubmitError(
+        e instanceof ApiError
+          ? e.message
+          : "Serve internet per completare la registrazione.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const enteInitial = ente.name.trim().charAt(0).toUpperCase() || "E";
 
   return (
-    <main className="flex flex-col gap-2 h-dvh p-4">
-      <header className="flex justify-between items-center mb-2">
+    <main className="flex min-h-dvh flex-col gap-2 p-4">
+      <header className="mb-2 flex items-center justify-between">
         <button
-          onClick={() => navigate(-1)}
-          className="bg-white rounded-full p-2 text-xl cursor-pointer active:scale-90 transition-all duration-100"
+          type="button"
+          onClick={() => (step === "otp" ? setStep("form") : navigate(-1))}
+          className="cursor-pointer rounded-full bg-white p-2 text-xl transition-all duration-100 active:scale-90"
         >
           <Icon icon="akar-icons:chevron-left" />
         </button>
         <Logo onlyLogo />
       </header>
-      <div>
+
+      <div className="relative">
         <img
           src={clouds}
           alt=""
@@ -82,86 +121,159 @@ const Register = () => {
         />
 
         <section>
-          <div className="select-none flex border-3 border-[#FFC93C] rounded-3xl p-3 gap-4 shadow-soft bg-white items-center">
-            <img
-              src={`https://api.dicebear.com/11.x/moods/svg?seed=Baresi`}
-              alt="InfoPoint"
-              className="w-14 rounded-full"
-            />
-            <div className="flex flex-col justify-center text-md tracking-tighter flex-1">
+          <div className="select-none flex items-center gap-4 rounded-3xl border-3 border-[#FFC93C] bg-white p-3 shadow-soft">
+            {ente.userImageUrl ? (
+              <img
+                src={ente.userImageUrl}
+                alt={ente.name}
+                className="h-14 w-14 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-secondary font-title text-xl font-bold text-white">
+                {enteInitial}
+              </div>
+            )}
+            <div className="flex flex-1 flex-col justify-center tracking-tighter">
               Giochi con
-              <strong className="font-extrabold text-lg tracking-tight truncate">
-                InfoPoint Bari Vecchia
+              <strong className="truncate text-lg font-extrabold tracking-tight">
+                {ente.name}
               </strong>
             </div>
-            <span className="flex h-fit items-center gap-1 p-2 text-green-500 rounded-xl bg-[#E1F7E4] font-medium">
+            <span className="flex h-fit items-center gap-1 rounded-xl bg-[#E1F7E4] p-2 font-medium text-green-600">
               <Icon icon="akar-icons:check" /> Verificato
             </span>
           </div>
 
-          <Mascot
-            variant="felice"
-            bubbleClassName="mr-20 text-balance"
-            imgClassName="w-40!"
-          >
-            Prima di partire, come ti chiami esploratore?
-          </Mascot>
+          {step === "form" ? (
+            <>
+              <Mascot
+                variant="felice"
+                bubbleClassName="mr-20 text-balance"
+                imgClassName="w-40!"
+              >
+                Prima di partire, come ti chiami esploratore?
+              </Mascot>
 
-          <form onSubmit={handleSubmit}>
-            <Input
-              type="text"
-              label="Il tuo nickname"
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Gabbiano Viaggiatore"
-              icon="ic:round-person"
-              color="primary"
-              minLength={3}
-              maxLength={10}
-              error={errors.username}
-            />
-            <Input
-              type="email"
-              label="La tua email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nome@esempio.it"
-              icon="ic:round-email"
-              color="secondary"
-              error={errors.email}
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              className="w-full mt-4"
-              disabled={isDisabled}
-            >
-              Crea il mio profilo
-            </Button>
-          </form>
-        </section>
-        <section className="mt-4">
-          <span className="flex items-center gap-3 w-full text-sm font-bold text-text-darker before:h-[1.5px] before:flex-1 before:rounded-full before:bg-white/80 before:content-[''] after:h-[1.5px] after:flex-1 after:rounded-full after:bg-white/80 after:content-['']">
-            oppure
-          </span>
-          <div className="flex gap-4">
-            <Button
-              variant="secondary"
-              className="w-full mt-4 inline-flex justify-center gap-2 items-center"
-            >
-              <Icon icon="akar-icons:google-fill" className="text-xl" />
-              Google
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-full mt-4 inline-flex justify-center gap-2 items-center"
-            >
-              <Icon icon="ant-design:apple-filled" className="text-xl" />
-              Apple
-            </Button>
-          </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendOtp();
+                }}
+              >
+                <Input
+                  type="text"
+                  label="Il tuo nickname"
+                  id="username"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (submitError) setSubmitError(null);
+                  }}
+                  placeholder="Esploratore"
+                  icon="ic:round-person"
+                  color="primary"
+                  minLength={3}
+                  maxLength={10}
+                  error={usernameError}
+                />
+                <Input
+                  type="email"
+                  label="La tua email"
+                  id="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (submitError) setSubmitError(null);
+                  }}
+                  placeholder="nome@esempio.it"
+                  icon="ic:round-email"
+                  color="secondary"
+                  error={emailError}
+                />
+                {submitError && (
+                  <p role="alert" className="mt-2 text-center text-sm font-bold text-red-500">
+                    {submitError}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="mt-4 w-full"
+                  disabled={!formValid || loading}
+                >
+                  {loading ? "Invio codice…" : "Crea il mio profilo"}
+                </Button>
+              </form>
+
+              <section className="mt-4">
+                <span className="flex w-full items-center gap-3 text-sm font-bold text-text-darker before:h-[1.5px] before:flex-1 before:rounded-full before:bg-white/80 before:content-[''] after:h-[1.5px] after:flex-1 after:rounded-full after:bg-white/80 after:content-['']">
+                  oppure
+                </span>
+                {info && (
+                  <p className="mt-3 rounded-2xl bg-alert px-3 py-2 text-center text-xs font-bold text-text">
+                    {info}
+                  </p>
+                )}
+                <div className="flex gap-4">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setInfo("Accesso con Google in arrivo: usa email e codice OTP.")}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2"
+                  >
+                    <Icon icon="akar-icons:google-fill" className="text-xl" />
+                    Google
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setInfo("Accesso con Apple in arrivo: usa email e codice OTP.")}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2"
+                  >
+                    <Icon icon="ant-design:apple-filled" className="text-xl" />
+                    Apple
+                  </Button>
+                </div>
+              </section>
+            </>
+          ) : (
+            <div className="mt-4 flex flex-col items-center gap-4 rounded-3xl bg-white p-6 text-center shadow-soft">
+              <Mascot imgClassName="w-24" bubbleClassName="text-balance">
+                Controlla la posta e inserisci il codice!
+              </Mascot>
+              <h2 className="font-title text-2xl">Conferma la tua email</h2>
+              <p className="text-balance text-sm text-text-darker">
+                Abbiamo mandato un codice a 6 cifre a{" "}
+                <b className="text-text">{email.trim()}</b>.
+              </p>
+              <OtpField
+                value={otp}
+                onChange={setOtp}
+                onComplete={(c) => void verifyOtp(c)}
+                disabled={loading}
+              />
+              {submitError && (
+                <p role="alert" className="text-sm font-bold text-red-500">
+                  {submitError}
+                </p>
+              )}
+              <Button
+                type="button"
+                disabled={otp.length < 6 || loading}
+                onClick={() => void verifyOtp(otp)}
+              >
+                {loading ? "Verifica…" : "Conferma e inizia"}
+              </Button>
+              <button
+                type="button"
+                disabled={cooldown > 0 || loading}
+                onClick={() => void sendOtp()}
+                className="font-title font-semibold text-secondary-darker disabled:opacity-50"
+              >
+                {cooldown > 0 ? `Rinvia il codice tra ${cooldown}s` : "Rinvia il codice"}
+              </button>
+            </div>
+          )}
         </section>
       </div>
     </main>
