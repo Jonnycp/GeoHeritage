@@ -15,9 +15,12 @@ const config: RemoteAppConfig = {
   version: "1",
 };
 
+const RESERVED_ENTE_PATHS = new Set(["dashboard", "routes", "qrcodes", "players", "media"]);
+
 export const publicRoutes = Router();
 
-publicRoutes.get("/ente/:qrCodeId", async (req, res) => {
+publicRoutes.get("/ente/:qrCodeId", async (req, res, next) => {
+  if (RESERVED_ENTE_PATHS.has(req.params.qrCodeId)) return next();
   res.json(await EnteService.lookupEnteByQrCode(req.params.qrCodeId));
 });
 
