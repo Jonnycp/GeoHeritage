@@ -1,28 +1,81 @@
-import { useState } from "react";
-import ProfileBadge from "../../components/layout/ProfileBadge";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import { Icon } from "@iconify/react";
+import type { RouteSummary } from "@geoheritage/types";
 import gabbiano from "../../../assets/mascot/gabbianoFelice.svg";
-import Pills from "../../components/ui/Pills";
-import NearbyRoutes from "../../components/route/NearbyRoutes";
+import ProfileBadge from "../../components/layout/ProfileBadge";
 import ExploreMap from "../../components/map/Exploremap";
 import type { MapStop } from "../../components/map/MapMarker";
-import { MOCK_ROUTES } from "../../data/routes";
-import { useNavigate } from "react-router";
+import NearbyRoutes from "../../components/route/NearbyRoutes";
 import Input from "../../components/ui/Input";
-import { Icon } from "@iconify/react";
+import Pills from "../../components/ui/Pills";
+import { config, poiRepository } from "../../composition";
+import type { NearbyFilter } from "../../data/repositories/IPoiRepository";
+import { useGeolocation } from "../../hooks/useGeolocation";
+import { useAsync, useFavoriteRoutes, useMe } from "../../hooks/useStores";
 
-const MOCK_STOPS: MapStop[] = MOCK_ROUTES.flatMap((route) =>
-  route.stops.map((stop) => ({ id: `${route.id}-${stop.id}`, name: stop.name, lat: stop.lat, lng: stop.lng, color: stop.color }))
-);
-
-const routes = MOCK_ROUTES.map(({ distanceMeters, ...route }) => ({ route, distanceMeters }));
-
-
-const FILTERS = ["Tutti", "Preferiti", "Del tuo InfoPoint"];
+const FALLBACK_CENTER = { lat: 41.1268, lng: 16.8726 };
+const FILTER_OPTIONS = ["Tutti", "Preferiti", "Nuovi", "Amici"];
 
 export default function HomePage() {
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("Tutti");
   const navigate = useNavigate();
+  const me = useMe();
+  const favIds = useFavoriteRoutes();
+  const { coords } = useGeolocation();
+
+  const center = coords ?? FALLBACK_CENTER;
+  const apiFilter: NearbyFilter =
+    activeFilter === "Nuovi"
+      ? "new"
+      : activeFilter === "Amici"
+        ? "friends"
+        : "all";
+
+  const routesQuery = useAsync(
+    () =>
+      poiRepository.getNearbyRoutes(
+        center.lat,
+        center.lng,
+        config.nearbyRadiusMeters,
+        apiFilter,
+      ),
+    [
+      Math.round(center.lat * 1000),
+      Math.round(center.lng * 1000),
+      apiFilter,
+    ],
+  );
+
+  const visibleRoutes = useMemo<RouteSummary[]>(() => {
+    const all = routesQuery.data ?? [];
+    const q = query.trim().toLowerCase();
+    return all.filter((route) => {
+      if (activeFilter === "Preferiti" && !favIds.includes(route.id)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        route.title.toLowerCase().includes(q) ||
+        route.area.toLowerCase().includes(q)
+      );
+    });
+  }, [routesQuery.data, activeFilter, favIds, query]);
+
+  const mapStops = useMemo<MapStop[]>(
+    () =>
+      visibleRoutes.flatMap((route) =>
+        route.stops.map((stop) => ({
+          id: `${route.id}-${stop.id}`,
+          name: stop.name,
+          lat: stop.lat,
+          lng: stop.lng,
+          color: stop.color,
+        })),
+      ),
+    [visibleRoutes],
+  );
 
   return (
     <main className="flex h-dvh w-full flex-col">
@@ -40,9 +93,9 @@ export default function HomePage() {
             icon={<Icon icon="lucide:search" className="h-5 w-5 stroke-[2.2]" />}
           />
           <ProfileBadge
-            imageUrl={gabbiano}
+            imageUrl={me?.userImageUrl || gabbiano}
             onClick={() => navigate("/profilo")}
-            lvl={2}
+            lvl={me?.level ?? 1}
           />
         </header>
         <svg
@@ -54,24 +107,27 @@ export default function HomePage() {
         </svg>
       </div>
 
-      <div className="relative pt-3 flex-1 w-full">
+      <div className="relative flex-1 w-full pt-3">
         <Pills
-          options={FILTERS}
+          options={FILTER_OPTIONS}
           selected={activeFilter}
           onSelect={setActiveFilter}
         />
         <div className="absolute inset-0 isolate">
           <ExploreMap
-            stops={MOCK_STOPS}
-            onSelectStop={(stop) => console.log("Tappa cliccata:", stop.name)}
+            stops={mapStops}
+            onSelectStop={(stop) => {
+              const routeId = String(stop.id).split("-")[0];
+              if (routeId) navigate(`/percorso/${routeId}`);
+            }}
           />
         </div>
-      
+
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-24">
           <NearbyRoutes
-            routes={routes}
-            onSwipe={() => {}}
-            onClick={(id) => navigate(`/percorso/${id}`)}
+            routes={visibleRoutes}
+            onSwipe={() => undefined}
+            onClick={(routeId) => navigate(`/percorso/${routeId}`)}
           />
         </div>
       </div>
