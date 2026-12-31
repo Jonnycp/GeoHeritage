@@ -25,6 +25,8 @@
     "url": "git+https://github.com/jonnycp/geoHeritage.git"
   },
   "devDependencies": {
+    "@vitejs/devtools-vitest": "^0.8.3",
+    "@vitest/ui": "^4.1.12",
     "typescript": "6.0.3"
   },
   "license": "ISC",
