@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import ScanFeedback from "../../components/auth/ScanFeedback";
 import Spinner from "../../components/ui/Spinner";
 import { useAuth } from "../../hooks/useStores";
-import { validateEnteQr } from "./AccessoQR";
+import { validateEnteQr } from "../../core/auth/validateEnteQr";
 
 /** /join/:code - QR stampato dell'ente aperto dalla PWA */
 export default function Join() {

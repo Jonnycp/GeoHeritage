@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
-import type { EnteLookup } from "@geoheritage/types";
 import clouds from "../../../assets/clouds.svg";
 import LoginModalContent from "../../components/auth/LoginModalContent";
 import QrScanner from "../../components/auth/QrScanner";
@@ -10,25 +9,9 @@ import Mascot from "../../components/brand/Mascot";
 import Modal from "../../components/layout/Modal";
 import Button from "../../components/ui/Button";
 import Select from "../../components/ui/Select";
-import { api, settings } from "../../composition";
-import { codeFromQr, pendingEnte } from "../../core/auth/pendingEnte";
-import { ApiError } from "../../data/api/RestApiClient";
+import { settings } from "../../composition";
+import { validateEnteQr } from "../../core/auth/validateEnteQr";
 import { useAuth, useSettings } from "../../hooks/useStores";
-
-/** Valida il QR dell'ente lato server (`GET /api/ente/:qrCodeId`) e lo salva per la registrazione. */
-export async function validateEnteQr(raw: string): Promise<boolean> {
-  const code = codeFromQr(raw);
-  if (code.length < 3) return false;
-  try {
-    const ente = await api.get<EnteLookup>(`/ente/${encodeURIComponent(code)}`);
-    if (!ente.verified) return false;
-    pendingEnte.set({ ...ente, code });
-    return true;
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return false;
-    throw e;
-  }
-}
 
 const AccessoQR = () => {
   const userSettings = useSettings();
