@@ -21,7 +21,7 @@ interface ExploreMapProps {
   showLabels?: boolean;
   fitBounds?: boolean;
   routeColor?: string;
-  selectedStopId?: number | undefined;
+  selectedStopId?: string | number | undefined;
 }
 
 function ExploreMap({
