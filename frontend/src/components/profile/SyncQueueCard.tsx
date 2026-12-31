@@ -1,18 +1,14 @@
 import { Icon } from "@iconify/react";
-import type {
-  PendingSyncItem,
-  SyncItemStatus,
-  SyncItemType,
-} from "@geoheritage/types";
+import type { OutboxItem, OutboxStatus } from "@geoheritage/types";
 
 interface SyncQueueCardProps {
-  items: PendingSyncItem[];
+  items: OutboxItem[];
   heading?: string;
   emptyMessage?: string;
 }
 
-function renderItemBadge(type: SyncItemType) {
-  switch (type) {
+function renderItemBadge(kind: OutboxItem["ui"]["kind"]) {
+  switch (kind) {
     case "stage":
       return {
         bgClass: "bg-[#fef4d6] text-[#eab308]",
@@ -28,10 +24,15 @@ function renderItemBadge(type: SyncItemType) {
         bgClass: "bg-primary/15 text-primary",
         icon: <Icon icon="lucide:camera" className="h-5 w-5 stroke-2" />,
       };
+    case "route":
+      return {
+        bgClass: "bg-secondary/15 text-secondary-darker",
+        icon: <Icon icon="lucide:route" className="h-5 w-5 stroke-2" />,
+      };
   }
 }
 
-function renderStatusIcon(status: SyncItemStatus) {
+function renderStatusIcon(status: OutboxStatus) {
   if (status === "synced") {
     return (
       <Icon
@@ -41,7 +42,6 @@ function renderStatusIcon(status: SyncItemStatus) {
       />
     );
   }
-
   if (status === "syncing") {
     return (
       <Icon
@@ -51,7 +51,15 @@ function renderStatusIcon(status: SyncItemStatus) {
       />
     );
   }
-
+  if (status === "rejected") {
+    return (
+      <Icon
+        icon="lucide:alert-circle"
+        aria-label="Rifiutato dal server"
+        className="h-5 w-5 stroke-[2.2] text-[#e5484d]"
+      />
+    );
+  }
   return (
     <Icon
       icon="lucide:clock"
@@ -87,8 +95,7 @@ export default function SyncQueueCard({
       {items.length > 0 ? (
         <div className="divide-y divide-slate-100">
           {items.map((item) => {
-            const { bgClass, icon } = renderItemBadge(item.type);
-            const status = item.status ?? "pending";
+            const { bgClass, icon } = renderItemBadge(item.ui.kind);
 
             return (
               <div
@@ -103,14 +110,20 @@ export default function SyncQueueCard({
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-extrabold leading-tight text-text">
-                    {item.title}
+                    {item.ui.title}
                   </p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-text/55">
-                    {item.subtitle}
+                  <p
+                    className={`mt-0.5 truncate text-xs font-semibold ${
+                      item.status === "rejected" ? "text-[#e5484d]" : "text-text/55"
+                    }`}
+                  >
+                    {item.status === "rejected"
+                      ? (item.error ?? "Evento rifiutato dal server")
+                      : item.ui.subtitle}
                   </p>
                 </div>
 
-                <div className="shrink-0">{renderStatusIcon(status)}</div>
+                <div className="shrink-0">{renderStatusIcon(item.status)}</div>
               </div>
             );
           })}
