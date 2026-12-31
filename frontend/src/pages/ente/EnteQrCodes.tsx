@@ -5,9 +5,8 @@ import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Modal from "../../components/layout/Modal";
 import EnteHeader from "../../components/ente/EnteHeader";
-import EnteQrVisual, {
-  downloadQrAsPng,
-} from "../../components/ente/EnteQrVisual";
+import EnteQrVisual from "../../components/ente/EnteQrVisual";
+import { downloadQrAsPng } from "../../components/ente/qrExport";
 import { formatNumberIt } from "../../data/ente";
 import { enteRepository } from "../../composition";
 import { errorMessage } from "../../components/ui/errorMessage";
@@ -73,6 +72,41 @@ export default function EnteQrCodes() {
     window.print();
   }
 
+  async function refreshQrData(preferredId?: string | null) {
+    const [codes, nextStats] = await Promise.all([
+      enteRepository.qrCodes(),
+      enteRepository.qrStats(),
+    ]);
+    setPlacements(codes);
+    setStats(nextStats);
+    setActiveId((prev) => {
+      const target = preferredId ?? prev;
+      if (target && codes.some((code) => code.id === target)) return target;
+      return codes.find((code) => code.isPrimary)?.id ?? codes[0]?.id ?? null;
+    });
+  }
+
+  async function handleSetPrimary(id: string) {
+    setError(null);
+    try {
+      await enteRepository.updateQr(id, { isPrimary: true });
+      await refreshQrData(id);
+    } catch (updateError) {
+      setError(errorMessage(updateError));
+    }
+  }
+
+  async function handleDeleteCode(id: string) {
+    if (!window.confirm("Eliminare definitivamente questo codice QR?")) return;
+    setError(null);
+    try {
+      await enteRepository.deleteQr(id);
+      await refreshQrData(null);
+    } catch (deleteError) {
+      setError(errorMessage(deleteError));
+    }
+  }
+
   async function handleCreateCode(e: React.FormEvent) {
     e.preventDefault();
     const title = newTitle.trim();
@@ -82,8 +116,7 @@ export default function EnteQrCodes() {
     setError(null);
     try {
       const next = await enteRepository.createQr(title, location);
-      setPlacements((previous) => [next, ...previous]);
-      setActiveId(next.id);
+      await refreshQrData(next.id);
       setNewTitle("");
       setNewLocation("");
       setModalOpen(false);
@@ -144,7 +177,8 @@ export default function EnteQrCodes() {
 
           <div className="mt-5 h-60 w-60 rounded-3xl border-2 border-[#d4e9e4] bg-white p-4">
             <EnteQrVisual
-              code={activePlacement.code}
+              value={activePlacement.url}
+              label={activePlacement.code}
               size={220}
               svgRef={qrSvgRef}
             />
@@ -181,6 +215,26 @@ export default function EnteQrCodes() {
               <Icon icon="lucide:download" className="h-4 w-4" />
               Scarica PDF
             </Button>
+          </div>
+          <div className="mt-3 flex w-full max-w-xs flex-wrap items-center justify-center gap-2">
+            {!activePlacement.isPrimary && (
+              <button
+                type="button"
+                onClick={() => void handleSetPrimary(activePlacement.id)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#CDE9E3] px-3 py-1.5 text-xs font-bold text-secondary-darker transition-colors hover:bg-[#eef9f6]"
+              >
+                <Icon icon="lucide:star" className="h-3.5 w-3.5" />
+                Imposta principale
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleDeleteCode(activePlacement.id)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#feeceb] px-3 py-1.5 text-xs font-bold text-[#d94848] transition-colors hover:bg-[#fcdada]"
+            >
+              <Icon icon="lucide:trash-2" className="h-3.5 w-3.5" />
+              Elimina
+            </button>
           </div>
         </section>
 
@@ -275,9 +329,16 @@ export default function EnteQrCodes() {
                           <Icon icon="lucide:qr-code" className="h-5 w-5" />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-extrabold text-text">
-                            {item.label}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <p className="truncate text-sm font-extrabold text-text">
+                              {item.label}
+                            </p>
+                            {item.isPrimary && (
+                              <span className="shrink-0 rounded-full bg-[#fef4d6] px-2 py-0.5 text-[10px] font-extrabold text-paper-text">
+                                Principale
+                              </span>
+                            )}
+                          </div>
                           <p className="truncate text-xs font-semibold text-text-darker">
                             {item.placement}
                           </p>
