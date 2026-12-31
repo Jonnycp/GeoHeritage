@@ -1,34 +1,50 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
 import confetti from "canvas-confetti";
 import FinalSelfieCamera from "../../components/game/FinalSelfieCamera";
-import MetricPill from "../../components/ui/MetricPill";
 import Button from "../../components/ui/Button";
-import { getRouteById } from "../../data/routes";
+import MetricPill from "../../components/ui/MetricPill";
+import Spinner from "../../components/ui/Spinner";
+import { game, localMedia } from "../../composition";
+import { useGameSession } from "../../hooks/useGameSession";
+import { useAsync, useGameVersion, useSync } from "../../hooks/useStores";
 
 const CONFETTI_COLORS = ["#ff8a3d", "#f7c943", "#22b8a5", "#f36f78", "#ffffff"];
 
+function formatRunDuration(ms: number): string {
+  const totalMins = Math.max(1, Math.round(ms / 60000));
+  if (totalMins >= 60) {
+    return `${Math.floor(totalMins / 60)}h ${totalMins % 60}m`;
+  }
+  return `${totalMins}m`;
+}
+
 export default function RouteSummary() {
-  const { id = "" } = useParams();
+  const { id = "", runId = "" } = useParams();
   const navigate = useNavigate();
-  const route = getRouteById(id);
+  const { pkg, run, loading } = useGameSession(id, runId);
+  const sync = useSync();
+  const version = useGameVersion();
+  const photosQuery = useAsync(() => localMedia.byRun(runId), [runId, version]);
 
-  const summary = {
-    routeName: route?.title ?? "Tracce di San Nicola",
-    duration: route ? `${route.durationMinutes}m` : "1h 24m",
-    points: 640, // TODO: sostituire con punti reali della run
-    stops: String(route?.stops.length ?? 5),
-  };
-
-  const [rating, setRating] = useState(0);
-  const [finalPhoto, setFinalPhoto] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [openedAt] = useState(() => Date.now());
+
+  const selfiePhoto = photosQuery.data?.find((p) => p.selfie) ?? null;
+  const selfieUrl = useMemo(
+    () => (selfiePhoto ? URL.createObjectURL(selfiePhoto.blob) : null),
+    [selfiePhoto],
+  );
+
+  useEffect(() => {
+    if (!selfieUrl) return;
+    return () => URL.revokeObjectURL(selfieUrl);
+  }, [selfieUrl]);
 
   useEffect(() => {
     if (isCameraOpen) return;
-
     confetti({
       particleCount: 70,
       spread: 80,
@@ -36,18 +52,42 @@ export default function RouteSummary() {
       colors: CONFETTI_COLORS,
       disableForReducedMotion: true,
     });
-
     return () => {
       confetti.reset();
     };
   }, [isCameraOpen]);
 
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-bg">
+        <Spinner label="Carico il riepilogo…" />
+      </main>
+    );
+  }
+  if (!pkg || !run) return <Navigate to="/home" replace />;
+
+  const pendingSync = sync.items.some((i) => i.event.runId === run.id);
+  const points = run.confirmed && !pendingSync ? run.confirmed.points : run.points;
+  const durationLabel = formatRunDuration((run.finishedAt ?? openedAt) - run.startedAt);
+  const totalStars = Object.values(run.starsByStopId).reduce((a, b) => a + b, 0);
+
   if (isCameraOpen) {
     return (
       <FinalSelfieCamera
-        onCapture={(image) => {
-          setFinalPhoto(image);
+        onCapture={(imageDataUrl) => {
           setIsCameraOpen(false);
+          void (async () => {
+            const blob = await (await fetch(imageDataUrl)).blob();
+            await localMedia.add({
+              runId: run.id,
+              routeId: pkg.id,
+              blob,
+              caption: `Selfie · ${pkg.title}`,
+              selfie: true,
+            });
+            photosQuery.reload();
+            setActionMessage("Selfie salvato nel diario sul dispositivo!");
+          })();
         }}
         onClose={() => setIsCameraOpen(false)}
       />
@@ -55,43 +95,28 @@ export default function RouteSummary() {
   }
 
   async function handleShare() {
+    if (!pkg) return;
     const shareData = {
       title: "Percorso completato!",
-      text: `Ho completato ${summary.routeName} su GeoHeritage!`,
-      url: window.location.href,
+      text: `Ho completato «${pkg.title}» su GeoHeritage con ${points} punti e ${totalStars} stelle!`,
+      url: window.location.origin,
     };
-
     setActionMessage(null);
     try {
       if (navigator.share) {
         await navigator.share(shareData);
         return;
       }
-
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(
-          `${shareData.text} ${shareData.url}`,
-        );
+        await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
         setActionMessage("Link copiato negli appunti, pronto da condividere!");
         return;
       }
-
       setActionMessage("La condivisione non è supportata da questo browser.");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      console.error("Errore durante la condivisione del riepilogo:", error);
       setActionMessage("Non è stato possibile condividere. Riprova.");
     }
-  }
-
-  function handleSaveToDiary() {
-    navigate("/diario", {
-      state: {
-        journeySummary: summary,
-        rating,
-        finalPhoto,
-      },
-    });
   }
 
   return (
@@ -134,9 +159,7 @@ export default function RouteSummary() {
           <h1 className="mt-1 text-[27px] leading-tight text-text">
             Percorso completato!
           </h1>
-          <p className="text-sm font-extrabold text-secondary-darker">
-            {summary.routeName}
-          </p>
+          <p className="text-sm font-extrabold text-secondary-darker">{pkg.title}</p>
         </header>
 
         <section
@@ -147,36 +170,39 @@ export default function RouteSummary() {
             layout="stacked"
             icon={<Icon icon="lucide:clock" className="h-5 w-5 text-primary" />}
             label="Tempo"
-            value={summary.duration}
+            value={durationLabel}
           />
           <MetricPill
             layout="stacked"
             icon={<Icon icon="lucide:star" className="h-5 w-5 text-primary" />}
-            label="Punti"
-            value={String(summary.points)}
+            label={pendingSync ? "Punti (in invio)" : "Punti"}
+            value={String(points)}
           />
           <MetricPill
             layout="stacked"
             icon={<Icon icon="lucide:trophy" className="h-5 w-5 text-secondary" />}
-            label="Tappe conquistate"
-            value={summary.stops}
+            label="Stelle"
+            value={`${totalStars}/${pkg.stops.length * 3}`}
           />
         </section>
+
+        {run.confirmed?.rank && !pendingSync && (
+          <p className="mt-3 rounded-full bg-white px-4 py-1.5 text-center text-sm font-bold text-text shadow-soft">
+            <Icon icon="lucide:trophy" className="mr-1 inline text-primary" />
+            Sei {run.confirmed.rank}° in classifica del percorso
+          </p>
+        )}
 
         <button
           type="button"
           onClick={() => setIsCameraOpen(true)}
-          aria-label={
-            finalPhoto
-              ? "Scatta di nuovo il selfie finale"
-              : "Scatta il selfie finale"
-          }
+          aria-label={selfieUrl ? "Scatta di nuovo il selfie finale" : "Scatta il selfie finale"}
           className="mx-auto mt-5 w-48 shrink-0 -rotate-2 rounded-3xl bg-white p-2.5 pb-3 text-center shadow-[0_8px_20px_rgba(22,56,74,0.18)] transition-transform active:scale-[0.98]"
         >
           <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-[17px] bg-[#bfe3eb]">
-            {finalPhoto ? (
+            {selfieUrl ? (
               <img
-                src={finalPhoto}
+                src={selfieUrl}
                 alt="Selfie finale del percorso"
                 className="h-full w-full object-cover"
               />
@@ -184,10 +210,7 @@ export default function RouteSummary() {
               <>
                 <svg viewBox="0 0 160 126" className="h-full w-full">
                   <circle cx="80" cy="58" r="34" fill="#f3c29d" />
-                  <path
-                    d="M45 52c1-21 15-34 35-34s34 13 35 34H45Z"
-                    fill="#17384a"
-                  />
+                  <path d="M45 52c1-21 15-34 35-34s34 13 35 34H45Z" fill="#17384a" />
                   <circle cx="69" cy="67" r="3" fill="#17384a" />
                   <circle cx="91" cy="67" r="3" fill="#17384a" />
                   <path
@@ -206,9 +229,7 @@ export default function RouteSummary() {
             )}
           </div>
           <span className="mt-1.5 block text-[10px] font-extrabold text-text">
-            {finalPhoto
-              ? "Selfie finale · Tocca per rifare"
-              : "Scatta il selfie finale"}
+            {selfieUrl ? "Selfie finale · Tocca per rifare" : "Scatta il selfie finale"}
           </span>
         </button>
 
@@ -230,14 +251,18 @@ export default function RouteSummary() {
                 type="button"
                 role="radio"
                 aria-label={`${value} ${value === 1 ? "stella" : "stelle"}`}
-                aria-checked={rating === value}
-                onClick={() => setRating(value)}
+                aria-checked={run.rating === value}
+                onClick={() =>
+                  void game
+                    .rate(run, value)
+                    .then(() => setActionMessage("Grazie per la valutazione!"))
+                }
                 className="rounded-lg p-0.5 transition-transform active:scale-90"
               >
                 <Icon
                   icon="lucide:star"
                   className={`h-8 w-8 stroke-[1.5] ${
-                    rating >= value
+                    run.rating && run.rating >= value
                       ? "text-[#e5aa17] [&_path]:fill-[#f9c835]"
                       : "text-[#d7d9d4] [&_path]:fill-white"
                   }`}
@@ -248,11 +273,8 @@ export default function RouteSummary() {
         </section>
 
         <section className="mt-4 shrink-0 rounded-3xl bg-white/90 p-3 shadow-soft">
-          <p className="mb-2 px-1 text-[10px] font-extrabold tracking-wide text-text/60">
-            CLASSIFICA DEL PERCORSO
-          </p>
-          <Button type="button" onClick={handleSaveToDiary}>
-            Salva nel diario
+          <Button type="button" onClick={() => navigate("/diario")}>
+            Vai al diario
           </Button>
           <Button
             type="button"
@@ -263,10 +285,7 @@ export default function RouteSummary() {
             Condividi
           </Button>
           {actionMessage && (
-            <p
-              role="status"
-              className="mt-2 text-center text-xs font-bold text-text/70"
-            >
+            <p role="status" className="mt-2 text-center text-xs font-bold text-text/70">
               {actionMessage}
             </p>
           )}
