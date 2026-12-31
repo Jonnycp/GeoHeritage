@@ -28,7 +28,7 @@ export default function InstallPage() {
   // Arrivo da un QR stampato (/join/:code): mostro l'ente per rassicurare il giocatore.
   useEffect(() => {
     if (!code) return;
-    api.get<EnteLookup>(`/entes/qr/${encodeURIComponent(code)}`).then(setEnte, () => setEnte(null));
+    api.get<EnteLookup>(`/ente/${encodeURIComponent(code)}`).then(setEnte, () => setEnte(null));
   }, [code]);
 
   return (
