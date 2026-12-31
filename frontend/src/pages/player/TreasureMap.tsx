@@ -32,7 +32,10 @@ export default function TreasureMap() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const routeTitle = session.pkg?.title ?? summaryQuery.data?.title ?? "";
-  const stops: DisplayStop[] = session.pkg?.stops ?? summaryQuery.data?.stops ?? [];
+  const stops = useMemo<DisplayStop[]>(
+    () => session.pkg?.stops ?? summaryQuery.data?.stops ?? [],
+    [session.pkg, summaryQuery.data],
+  );
   const completedStopIds = session.run?.completedStopIds ?? [];
   const completedCount = completedStopIds.length;
   const totalStops = stops.length;
