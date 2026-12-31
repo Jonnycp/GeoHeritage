@@ -5,6 +5,7 @@ import type {
   EnteDashboard,
   EnteFinaleDraft,
   EnteLookup,
+  EntePlayerRow,
   EnteQrCode,
   EnteQrStats,
   EnteRouteDraft,
@@ -661,5 +662,48 @@ export const EnteService = {
     const user = await UserModel.findById(enteId).select("ente userImageUrl").lean().exec();
     if (!user?.ente) throw new AppError(409, "ENTE_PROFILE_MISSING", "Profilo ente non disponibile.");
     return playerPackage(route, toDraft(route), user.ente.name, user.userImageUrl);
+  },
+
+  async players(enteId: Types.ObjectId): Promise<EntePlayerRow[]> {
+    const routeIds = (await RouteModel.find({ enteId }).select("_id").lean().exec()).map((route) => route._id);
+    if (routeIds.length === 0) return [];
+    const runs = await RunModel.find({ routeId: { $in: routeIds } })
+      .select("userId routeId points flagged lastEventAt startedAt")
+      .lean()
+      .exec();
+    if (runs.length === 0) return [];
+
+    const byUser = new Map<string, typeof runs>();
+    for (const run of runs) {
+      const key = run.userId.toString();
+      const list = byUser.get(key);
+      if (list) list.push(run);
+      else byUser.set(key, [run]);
+    }
+
+    const users = await UserModel.find({
+      _id: { $in: [...byUser.keys()].map((id) => new Types.ObjectId(id)) },
+    })
+      .select("nickname userImageUrl flagged")
+      .lean()
+      .exec();
+
+    return users
+      .map((user) => {
+        const userRuns = byUser.get(user._id.toString()) ?? [];
+        const last = userRuns
+          .map((run) => run.lastEventAt ?? run.startedAt)
+          .sort((a, b) => b.getTime() - a.getTime())[0];
+        return {
+          id: user._id.toString(),
+          nickname: user.nickname,
+          ...(user.userImageUrl ? { userImageUrl: user.userImageUrl } : {}),
+          points: userRuns.reduce((sum, run) => sum + run.points, 0),
+          routesPlayed: new Set(userRuns.map((run) => run.routeId.toString())).size,
+          ...(last ? { lastPlayedAt: last.toISOString() } : {}),
+          flagged: Boolean(user.flagged) || userRuns.some((run) => run.flagged),
+        };
+      })
+      .sort((a, b) => b.points - a.points);
   },
 };
