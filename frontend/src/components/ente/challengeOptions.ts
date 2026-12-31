@@ -17,15 +17,17 @@ export function newChallenge(
   type: EnteChallengeDraft["type"],
 ): EnteChallengeDraft {
   switch (type) {
-    case "quiz":
+    case "quiz": {
+      const options = [0, 1, 2, 3].map(() => ({ id: randomId(), label: "" }));
       return {
         type,
         points: 50,
         question: "",
         timeLimitSeconds: 20,
-        options: [0, 1, 2, 3].map(() => ({ id: randomId(), label: "" })),
-        correctOptionId: "",
+        options,
+        correctOptionId: options[0].id,
       };
+    }
     case "detail":
       return {
         type,
