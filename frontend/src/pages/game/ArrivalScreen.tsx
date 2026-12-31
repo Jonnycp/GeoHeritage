@@ -1,10 +1,10 @@
 import { Icon } from "@iconify/react";
-import type { RouteStop } from "../../data/routes";
+import type { Stop } from "@geoheritage/types";
 import Button from "../../components/ui/Button";
 import Mascot from "../../components/brand/Mascot";
 
 interface ArrivalScreenProps {
-  stop: RouteStop;
+  stop: Pick<Stop, "name" | "order">;
   totalStops: number;
   onDiscoverStory: () => void;
   onClose: () => void;
