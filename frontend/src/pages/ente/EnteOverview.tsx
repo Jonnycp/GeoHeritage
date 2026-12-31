@@ -5,13 +5,17 @@ import type { EnteDashboard } from "@geoheritage/types";
 import Button from "../../components/ui/Button";
 import ProgressBar from "../../components/ui/ProgressBar";
 import EnteHeader from "../../components/ente/EnteHeader";
-import { ENTE_PROFILE, formatNumberIt } from "../../data/ente";
+import { formatNumberIt } from "../../data/ente";
 import { enteRepository } from "../../composition";
+import { useMe } from "../../hooks/useStores";
 import { errorMessage } from "../../components/ui/errorMessage";
 import WeeklyLineChart from "../../components/ente/WeeklyLineChart";
 
 export default function EnteOverview() {
   const navigate = useNavigate();
+  const me = useMe();
+  const enteName = me?.ente?.name ?? me?.nickname ?? "InfoPoint";
+  const enteCity = me?.ente?.city;
   const [dashboard, setDashboard] = useState<EnteDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,8 +86,12 @@ export default function EnteOverview() {
   return (
     <div className="flex flex-col gap-4">
       <EnteHeader
-        title={`Ciao ${ENTE_PROFILE.shortName}!`}
-        subtitle={`Ecco come sta andando oggi a ${ENTE_PROFILE.area}`}
+        title={`Ciao ${enteName}!`}
+        subtitle={
+          enteCity
+            ? `Ecco come sta andando oggi a ${enteCity}`
+            : "Ecco come stanno andando i tuoi percorsi"
+        }
         actions={
           <Button
             type="button"
@@ -177,11 +185,17 @@ export default function EnteOverview() {
                   <span className="w-4 text-sm font-extrabold text-text-darker">
                     {index + 1}
                   </span>
-                  <span
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary font-title text-xs font-bold text-white"
-                  >
-                    {player.nickname.slice(0, 1).toUpperCase()}
-                  </span>
+                  {player.userImageUrl ? (
+                    <img
+                      src={player.userImageUrl}
+                      alt={player.nickname}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary font-title text-xs font-bold text-white">
+                      {player.nickname.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
                   <span className="text-sm font-bold text-text">
                     {player.nickname}
                   </span>
