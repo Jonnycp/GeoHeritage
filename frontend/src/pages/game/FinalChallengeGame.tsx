@@ -1,38 +1,18 @@
-import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import type { FinaleAnswers, RoutePackage, StopColor } from "@geoheritage/types";
 import Mascot from "../../components/brand/Mascot";
-import Button from "../../components/ui/Button";
-import NoRoute from "../../components/route/NoRoute";
+import BossFight from "../../components/game/BossFight";
+import SortableList, { type SortableItem } from "../../components/game/challenges/SortableList";
 import TreasureChestSvg from "../../components/game/TreasureChestSvg";
-import { getRouteById, type StopBadgeColor } from "../../data/routes";
+import Button from "../../components/ui/Button";
+import Spinner from "../../components/ui/Spinner";
+import { game } from "../../composition";
+import { useGameSession } from "../../hooks/useGameSession";
+import { answerHash } from "../../utils/crypto";
 
-interface StopCard {
-  id: string;
-  name: string;
-  order: number;
-  color: string;
-}
-
-const BADGE_BG_COLOR: Record<StopBadgeColor, string> = {
+const BADGE_BG_COLOR: Record<StopColor, string> = {
   secondary: "#22b8a5",
   primary: "#ff8a3d",
   yellow: "#f7e1ab",
@@ -40,169 +20,83 @@ const BADGE_BG_COLOR: Record<StopBadgeColor, string> = {
   navy: "#b9d8ef",
 };
 
-const MAX_ATTEMPTS = 3;
-
-function SortableStopCard({
-  stop,
-  isCorrect,
-  isChestOpen,
-}: {
-  stop: StopCard;
-  isCorrect: boolean;
-  isChestOpen: boolean;
-}) {
-  const {
-    attributes,
-    listeners,
-    setActivatorNodeRef,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: stop.id, disabled: isChestOpen });
-
-  return (
-    <li
-      ref={setNodeRef}
-      data-stop-id={stop.id}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex h-16 items-center gap-3 rounded-[20px] px-3 shadow-soft ${
-        isDragging ? "z-10 scale-[1.02] opacity-75" : ""
-      } ${
-        isChestOpen && isCorrect
-          ? "bg-[#e6faef] ring-[3px] ring-[#56c77b]"
-          : "bg-white"
-      }`}
-    >
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
-        style={{ backgroundColor: stop.color }}
-        aria-hidden="true"
-      >
-        <Icon icon="lucide:landmark" className="h-5 w-5" />
-      </div>
-      <span className="min-w-0 flex-1 text-[15px] font-extrabold text-text">
-        {stop.name} · Tappa {stop.order}
-      </span>
-      {isChestOpen ? (
-        <Icon
-          icon="lucide:check"
-          aria-label="Carta in posizione corretta"
-          className="h-5 w-5 shrink-0 stroke-3 text-[#258d58]"
-        />
-      ) : (
-        <button
-          ref={setActivatorNodeRef}
-          type="button"
-          aria-label={`Trascina per spostare ${stop.name}. Usa le frecce su e giù per riordinare.`}
-          className="flex h-10 w-8 shrink-0 touch-none cursor-grab items-center justify-center text-[#9aa8aa] active:cursor-grabbing"
-          {...attributes}
-          {...listeners}
-        >
-          <Icon icon="lucide:grip-vertical" className="h-5 w-5" />
-        </button>
-      )}
-    </li>
-  );
+/** Rimescolamento deterministico: le carte non partono mai già in ordine di id. */
+function shuffleDeterministic<T extends { id: string }>(items: T[]) {
+  const out = [...items].sort((a, b) => a.id.localeCompare(b.id));
+  if (out.length > 1) {
+    const first = out.shift();
+    if (first) out.push(first);
+  }
+  return out;
 }
 
-export default function FinalChallengeGame() {
-  const { id = "" } = useParams();
-  const navigate = useNavigate();
-  const route = getRouteById(id);
-
-  const correctOrderIds = useMemo(
-    () => (route ? [...route.stops].sort((a, b) => a.order - b.order).map((s) => String(s.id)) : []),
-    [route],
+function ChestStage({
+  pkg,
+  onDone,
+}: {
+  pkg: RoutePackage;
+  onDone: (order: string[], solved: boolean) => void;
+}) {
+  const chest = pkg.finale.chest!;
+  const initialItems = useMemo<SortableItem[]>(
+    () =>
+      shuffleDeterministic(pkg.stops).map((s) => ({
+        id: s.id,
+        label: s.card.title || s.shortName,
+        extra: (
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+            style={{ backgroundColor: BADGE_BG_COLOR[s.color] }}
+            aria-hidden="true"
+          >
+            <Icon icon="lucide:landmark" className="h-5 w-5" />
+          </div>
+        ),
+      })),
+    [pkg],
   );
 
-  const initialStops = useMemo<StopCard[]>(() => {
-    if (!route) return [];
-    const sorted = [...route.stops].sort((a, b) => a.order - b.order);
-    const cards = sorted.map((s) => ({
-      id: String(s.id),
-      name: s.shortName,
-      order: s.order,
-      color: BADGE_BG_COLOR[s.color],
-    }));
-    // Ordine iniziale mescolato in modo deterministico (evita Math.random nel render)
-    return cards.length > 1 ? [...cards].reverse() : cards;
-  }, [route]);
-
-  const [stops, setStops] = useState<StopCard[]>(initialStops);
+  const [items, setItems] = useState<SortableItem[]>(initialItems);
   const [attemptsUsed, setAttemptsUsed] = useState(0);
-  const [isChestOpen, setIsChestOpen] = useState(false);
-  const [feedback, setFeedback] = useState("Pensa a come sei arrivato fin qui!");
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 120, tolerance: 6 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const [chestState, setChestState] = useState<"idle" | "wrong" | "open">("idle");
+  const [feedback, setFeedback] = useState("Ricordi le date delle storie? In alto la più antica!");
 
-  if (!route) {
-    return <NoRoute />;
-  }
+  async function handleOpenChest() {
+    if (chestState === "open") {
+      onDone(items.map((i) => i.id), true);
+      return;
+    }
 
-  function handleDragEnd(event: DragEndEvent) {
-    if (isChestOpen || !event.over || event.active.id === event.over.id) return;
-
-    const fromIndex = stops.findIndex(
-      (stop) => stop.id === String(event.active.id),
-    );
-    const toIndex = stops.findIndex(
-      (stop) => stop.id === String(event.over?.id),
-    );
-    if (fromIndex < 0 || toIndex < 0) return;
-    setStops((currentStops) => arrayMove(currentStops, fromIndex, toIndex));
-  }
-
-  function handleOpenChest() {
-    if (isChestOpen) return;
-
-    const isCorrectOrder = stops.every(
-      (stop, index) => correctOrderIds[index] === stop.id,
-    );
-
-    if (isCorrectOrder) {
-      setIsChestOpen(true);
+    const order = items.map((i) => i.id);
+    const ok = (await answerHash(pkg.answerSalt, "chest", order.join(","))) === chest.answerHash;
+    if (ok) {
+      setChestState("open");
       setFeedback("Ce l'hai fatta! Il tesoro è tuo!");
+      navigator.vibrate?.([80, 40, 80, 40, 200]);
       return;
     }
 
     const nextAttempt = attemptsUsed + 1;
     setAttemptsUsed(nextAttempt);
-    if (nextAttempt >= MAX_ATTEMPTS) {
-      setStops((currentStops) =>
-        [...currentStops].sort(
-          (first, second) =>
-            correctOrderIds.indexOf(first.id) -
-            correctOrderIds.indexOf(second.id),
-        ),
+    setChestState("wrong");
+    navigator.vibrate?.(200);
+    if (nextAttempt >= chest.maxAttempts) {
+      setFeedback("Tentativi finiti: proseguiamo comunque!");
+      window.setTimeout(() => onDone(order, false), 1000);
+    } else {
+      const left = chest.maxAttempts - nextAttempt;
+      setFeedback(
+        left === 1
+          ? "Non si apre… ultimo tentativo!"
+          : `Non è ancora l'ordine giusto: ancora ${left} tentativi!`,
       );
-      setFeedback("Ecco l'ordine corretto! Ora puoi aprire il forziere.");
-      return;
     }
-
-    setFeedback("Non è ancora l'ordine giusto. Riprova!");
   }
+
+  const attemptsExhausted = attemptsUsed >= chest.maxAttempts;
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-linear-to-b from-[#1c5872] via-[#126b75] to-[#098477]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <Icon icon="lucide:star" className="absolute top-[10%] left-[11%] h-3.5 w-3.5 text-white/55 [&_path]:fill-current" />
-        <Icon icon="lucide:star" className="absolute top-[14%] left-[20%] h-4.5 w-4.5 text-[#f5d477]/70 [&_path]:fill-current" />
-        <Icon icon="lucide:star" className="absolute top-[32%] right-[14%] h-5 w-5 text-white/55 [&_path]:fill-current" />
-        <Icon icon="lucide:star" className="absolute top-[27%] right-[24%] h-3 w-3 text-[#f5d477]/80 [&_path]:fill-current" />
-        <Icon icon="lucide:star" className="absolute top-[18%] right-[30%] h-3.5 w-3.5 text-white/55 [&_path]:fill-current" />
-      </div>
-
       <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-108 flex-1 flex-col overflow-y-auto px-5 pt-5 pb-3">
         <header className="shrink-0 text-center">
           <span className="inline-flex rounded-full bg-primary px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-white">
@@ -212,42 +106,23 @@ export default function FinalChallengeGame() {
             Apri il forziere!
           </h1>
           <p className="mx-auto mt-1 max-w-85 text-sm leading-snug text-white/95">
-            Rimetti in ordine le {stops.length} tappe che hai completato, dalla
-            prima all&apos;ultima.
+            {chest.instruction}
           </p>
         </header>
 
-        <div
-          aria-hidden="true"
-          className="flex h-32 shrink-0 items-center justify-center"
-        >
-          <TreasureChestSvg open={isChestOpen} />
+        <div aria-hidden="true" className="flex h-32 shrink-0 items-center justify-center">
+          <TreasureChestSvg open={chestState === "open"} />
         </div>
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={stops.map((stop) => stop.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <ol
-              aria-label="Carte del percorso, trascina per riordinare"
-              className="flex shrink-0 flex-col gap-2"
-            >
-              {stops.map((stop, index) => (
-                <SortableStopCard
-                  key={stop.id}
-                  stop={stop}
-                  isCorrect={correctOrderIds[index] === stop.id}
-                  isChestOpen={isChestOpen}
-                />
-              ))}
-            </ol>
-          </SortableContext>
-        </DndContext>
+        <SortableList
+          items={items}
+          onChange={(next) => {
+            setItems(next);
+            setChestState("idle");
+          }}
+          disabled={chestState === "open" || attemptsExhausted}
+          tone={chestState === "open" ? "correct" : chestState === "wrong" ? "wrong" : "idle"}
+        />
 
         <div className="mt-4 flex justify-center">
           <div
@@ -255,34 +130,131 @@ export default function FinalChallengeGame() {
             className="inline-flex items-center gap-2 rounded-full border-2 border-white/80 bg-white/20 px-3 py-1.5 text-[11px] font-bold text-white"
           >
             <Icon icon="lucide:clock" className="h-4 w-4 stroke-[2.8]" />
-            {attemptsUsed < MAX_ATTEMPTS
-              ? `Trascina per riordinare · tentativo ${attemptsUsed + 1} di ${MAX_ATTEMPTS}`
-              : "Soluzione sbloccata"}
+            {attemptsExhausted
+              ? "Tentativi esauriti"
+              : `Trascina per riordinare · tentativo ${attemptsUsed + 1} di ${chest.maxAttempts}`}
           </div>
         </div>
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-108 shrink-0 px-5 pt-1 pb-6">
-        <Mascot
-          variant="felice"
-          imgClassName="h-14 w-14 object-contain"
-          bubbleClassName="text-sm!"
-        >
+        <Mascot variant="felice" imgClassName="h-14 w-14 object-contain" bubbleClassName="text-sm!">
           {feedback}
         </Mascot>
         <Button
           type="button"
-          onClick={() => {
-            if (isChestOpen) {
-              navigate(`/percorso/${id}/riepilogo/demo`, { replace: true });
-            } else {
-              handleOpenChest();
-            }
-          }}
+          disabled={chestState !== "open" && attemptsExhausted}
+          onClick={() => void handleOpenChest()}
         >
-          {isChestOpen ? "Vai al riepilogo" : "Apri il forziere"}
+          {chestState === "open" ? "Continua" : "Apri il forziere"}
         </Button>
       </footer>
     </div>
+  );
+}
+
+export default function FinalChallengeGame() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const { pkg, run, loading } = useGameSession(id);
+  const [answers, setAnswers] = useState<FinaleAnswers>({});
+  const [scoreParts, setScoreParts] = useState<number[]>([]);
+  const [saving, setSaving] = useState(false);
+  const autoCompleteRef = useRef(false);
+
+  const needsChest = Boolean(
+    pkg?.finale.chest &&
+      (pkg.finale.type === "chest" ||
+        pkg.finale.type === "inventory" ||
+        pkg.finale.type === "chest_boss"),
+  );
+  const needsBoss = Boolean(
+    pkg?.finale.boss &&
+      (pkg.finale.type === "boss" || pkg.finale.type === "chest_boss"),
+  );
+
+  const complete = useCallback(
+    async (finalAnswers: FinaleAnswers, parts: number[], livesLeft: number) => {
+      if (saving || !run || !pkg) return;
+      setSaving(true);
+      const localPoints =
+        parts.length > 0
+          ? Math.round((pkg.finale.points * parts.reduce((a, b) => a + b, 0)) / parts.length)
+          : 0;
+      const fresh = (await game.getRun(run.id)) ?? run;
+      await game.completeFinale({ ...fresh, lives: livesLeft }, finalAnswers, localPoints);
+      navigate(`/percorso/${id}/riepilogo/${run.id}`, { replace: true });
+    },
+    [id, navigate, pkg, run, saving],
+  );
+
+  useEffect(() => {
+    if (
+      loading ||
+      !pkg ||
+      !run ||
+      run.completedStopIds.length < pkg.stops.length ||
+      needsChest ||
+      needsBoss ||
+      autoCompleteRef.current
+    ) {
+      return;
+    }
+    autoCompleteRef.current = true;
+    void complete({}, [], run.lives);
+  }, [complete, loading, needsBoss, needsChest, pkg, run]);
+
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-bg">
+        <Spinner label="Preparo la sfida finale…" />
+      </main>
+    );
+  }
+  if (!pkg || !run) return <Navigate to={`/percorso/${id}`} replace />;
+  if (run.completedStopIds.length < pkg.stops.length) {
+    return <Navigate to={`/percorso/${id}/gioca`} replace />;
+  }
+
+  const f = pkg.finale;
+
+  if (needsChest && !answers.order) {
+    return (
+      <ChestStage
+        pkg={pkg}
+        onDone={(order, solved) => {
+          const part = solved ? 1 : 1 / 3;
+          if (needsBoss) {
+            setAnswers({ order });
+            setScoreParts([part]);
+          } else {
+            void complete({ order }, [part], run.lives);
+          }
+        }}
+      />
+    );
+  }
+
+  if (needsBoss && f.boss) {
+    return (
+      <BossFight
+        name={f.boss.name}
+        questions={f.boss.questions}
+        salt={pkg.answerSalt}
+        lives={run.lives}
+        onDone={(bossAnswers, livesLeft) => {
+          const totalQ = f.boss!.questions.length;
+          const wrong = Math.max(0, run.lives - livesLeft);
+          const part = totalQ > 0 ? Math.max(0, bossAnswers.length - wrong) / totalQ : 0;
+          void complete({ ...answers, boss: bossAnswers }, [...scoreParts, part], livesLeft);
+        }}
+      />
+    );
+  }
+
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-bg">
+      <Spinner label="Apro il forziere…" />
+    </main>
   );
 }
