@@ -62,7 +62,18 @@ export default function EnteRouteEditor() {
 
   useEffect(() => {
     if (isNew) return;
-    enteRepository.route(id!).then(setDraft, (e: unknown) => setError(errorMessage(e)));
+    let active = true;
+    enteRepository.route(id!).then(
+      (data) => {
+        if (active) setDraft(data);
+      },
+      (e: unknown) => {
+        if (active) setError(errorMessage(e));
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [id, isNew]);
 
   const line = useMemo(() => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: (draft?.stops ?? []).map((s) => [s.lng, s.lat]) } }), [draft?.stops]);
@@ -364,7 +375,8 @@ export default function EnteRouteEditor() {
                     variant="secondary"
                     onClick={() => {
                       const r = () => Math.random().toString(36).slice(2, 8);
-                      set({ finale: { ...draft.finale, bossQuestions: [...(draft.finale.bossQuestions ?? []), { question: "", options: [0, 1, 2].map(() => ({ id: r(), label: "" })), correctOptionId: "" }] } });
+                      const options = [0, 1, 2].map(() => ({ id: r(), label: "" }));
+                      set({ finale: { ...draft.finale, bossQuestions: [...(draft.finale.bossQuestions ?? []), { question: "", options, correctOptionId: options[0].id }] } });
                     }}
                   >
                     <Icon icon="lucide:plus" /> Aggiungi domanda
