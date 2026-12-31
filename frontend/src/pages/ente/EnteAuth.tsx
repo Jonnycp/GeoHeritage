@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
 import Logo from "../../components/brand/Logo";
 import Mascot from "../../components/brand/Mascot";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import OtpField from "../../components/auth/OtpField";
-import { api, enteRepository } from "../../composition";
+import { auth } from "../../composition";
+import { useAuth } from "../../hooks/useStores";
 import TabPills from "../../components/layout/TabPills";
 
 type AuthTab = "login" | "register";
@@ -26,8 +27,9 @@ const useCooldown = (seconds = 30) => {
 
 export default function EnteAuth() {
   const navigate = useNavigate();
+  const authState = useAuth();
   const [tab, setTab] = useState<AuthTab>("login");
-  const [step, setStep] = useState<"form" | "otp" | "pending">("form");
+  const [step, setStep] = useState<"form" | "otp">("form");
 
   // Login & shared email
   const [email, setEmail] = useState("");
@@ -45,18 +47,22 @@ export default function EnteAuth() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [accountStatus, setAccountStatus] = useState<
-    "pending" | "rejected" | null
-  >(null);
   const cooldown = useCooldown();
+
+  if (
+    authState.status === "authenticated" &&
+    authState.session.user.role !== "player"
+  ) {
+    return <Navigate to="/ente" replace />;
+  }
 
   const loginValid = emailOk(email);
   const registerValid =
     emailOk(email) &&
-    publicName.trim().length > 1 &&
-    city.trim().length > 1 &&
-    vatCode.trim().length > 4 &&
-    address.trim().length > 2;
+    publicName.trim().length >= 3 &&
+    city.trim().length >= 2 &&
+    /^[A-Za-z0-9]{11,16}$/.test(vatCode.trim()) &&
+    address.trim().length >= 3;
 
   const isSubmitDisabled =
     loading || (tab === "login" ? !loginValid : !registerValid);
@@ -87,7 +93,7 @@ export default function EnteAuth() {
     setLoading(true);
     setError(null);
     try {
-      await enteRepository.requestOtp(
+      await auth.requestOtp(
         email.trim(),
         tab === "register" ? {} : undefined,
       );
@@ -121,19 +127,20 @@ export default function EnteAuth() {
               ...(website.trim() ? { website: website.trim() } : {}),
             }
           : undefined;
-      const session = await enteRepository.verifyOtp(email.trim(), code, ente);
-      if (session.user.role !== "ente") {
-        throw new Error("Questo account non è un ente.");
-      }
-      api.setToken(session.token);
-      if (session.user.ente?.status === "approved") {
-        navigate("/ente");
-      } else {
-        setAccountStatus(
-          session.user.ente?.status === "rejected" ? "rejected" : "pending",
+      const session = await auth.verify(
+        email.trim(),
+        code,
+        ente ? { ente } : {},
+      );
+      if (session.user.role === "player") {
+        await auth.logout();
+        setError(
+          "Questo è un account giocatore: l'area enti è riservata agli InfoPoint.",
         );
-        setStep("pending");
+        setStep("form");
+        return;
       }
+      navigate("/ente", { replace: true });
     } catch (verifyError) {
       setError(
         verifyError instanceof Error
@@ -248,50 +255,6 @@ export default function EnteAuth() {
                   ? `Rinvia il codice tra ${cooldown.left}s`
                   : "Rinvia il codice"}
               </button>
-            </div>
-          )}
-
-          {step === "pending" && (
-            <div className="flex flex-col items-center gap-4 py-4 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e1f7e4] text-[#248a4d]">
-                <Icon icon="lucide:check-circle-2" className="h-9 w-9" />
-              </div>
-              <h2 className="font-title text-2xl font-bold text-text">
-                Richiesta ricevuta!
-              </h2>
-              <p className="max-w-sm text-sm font-semibold text-text-darker">
-                {accountStatus === "rejected" ? (
-                  "La richiesta dell'ente non è stata approvata. Contatta il supporto per maggiori informazioni."
-                ) : (
-                  <>
-                    Stiamo verificando i dati di{" "}
-                    <strong className="text-text">
-                      {publicName || "il tuo ente"}
-                    </strong>
-                    . Potrai accedere alla dashboard dopo l&apos;approvazione.
-                  </>
-                )}
-              </p>
-              <Button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await enteRepository.logout();
-                  } catch (logoutError) {
-                    api.setToken(null);
-                    setError(
-                      logoutError instanceof Error
-                        ? logoutError.message
-                        : "La sessione è stata terminata sul dispositivo.",
-                    );
-                  }
-                  setStep("form");
-                }}
-                variant="secondary"
-                className="mt-2 py-3! text-base!"
-              >
-                Torna all&apos;accesso
-              </Button>
             </div>
           )}
 
