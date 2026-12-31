@@ -1,18 +1,31 @@
 import { useEffect, useState } from "react";
-import type { LatLng } from "@geoheritage/types";
+import type { LatLng, LocationSample } from "@geoheritage/types";
+import { tracker } from "../composition";
+import type { ILocationObserver } from "../core/geo/GeolocationTracker";
 
 interface UseGeolocationOptions {
   enabled?: boolean;
+  // TODO: delete
   maximumAge?: number;
   timeout?: number;
 }
 
-export function useGeolocation({
-  enabled = true,
-  maximumAge = 1500,
-  timeout = 10000,
-}: UseGeolocationOptions = {}) {
-  const [coords, setCoords] = useState<LatLng | null>(null);
+function formatLocationError(err: GeolocationPositionError | Error): string {
+  if ("code" in err && err.code === 1) {
+    return "Permesso GPS negato: abilitalo per tracciare gli spostamenti.";
+  }
+  if (!("code" in err)) {
+    return err.message || "Geolocalizzazione non supportata dal browser.";
+  }
+  return "Segnale GPS in attesa...";
+}
+
+/**
+ * Wrapper del GeolocationTracker:
+ * evita watchPosition multipli e garantisce throttling e telemetria completa
+ */
+export function useGeolocation({ enabled = true }: UseGeolocationOptions = {}) {
+  const [sample, setSample] = useState<LocationSample | null>(() => tracker.lastSample);
   const [error, setError] = useState<string | null>(() =>
     "geolocation" in navigator
       ? null
@@ -20,28 +33,20 @@ export function useGeolocation({
   );
 
   useEffect(() => {
-    if (!enabled || !("geolocation" in navigator)) return;
-
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
+    if (!enabled) return;
+    const observer: ILocationObserver = {
+      onGeofenceEvent: () => undefined,
+      onLocation: (next) => {
         setError(null);
-        setCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+        setSample(next);
       },
-      (err) => {
-        setError(
-          err.code === err.PERMISSION_DENIED
-            ? "Permesso GPS negato: abilitalo per tracciare gli spostamenti."
-            : "Segnale GPS in attesa...",
-        );
+      onError: (err) => {
+        setError(formatLocationError(err));
       },
-      { enableHighAccuracy: true, maximumAge, timeout },
-    );
+    };
+    return tracker.attach(observer);
+  }, [enabled]);
 
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [enabled, maximumAge, timeout]);
-
-  return { coords, error };
+  const coords: LatLng | null = sample ? { lat: sample.lat, lng: sample.lng } : null;
+  return { coords, sample, error };
 }
