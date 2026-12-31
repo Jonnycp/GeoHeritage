@@ -536,7 +536,7 @@ export default function GameMode() {
                       </span>
                     </div>
                   )}
-                  <Button
+                  {import.meta.env.VITE_MODE === "DEV" && <Button
                     type="button"
                     variant="pill"
                     className="mt-2 w-full text-secondary-darker"
@@ -547,7 +547,7 @@ export default function GameMode() {
                   >
                     <Icon icon="lucide:map-pin-check" className="h-4 w-4" />
                     Simula arrivo
-                  </Button>
+                  </Button>}
                 </>
               ) : (
                 <div className="text-center py-2">
