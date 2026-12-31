@@ -49,10 +49,10 @@ export function createApp() {
   });
   app.use("/api", publicRoutes);
   app.use("/api/auth", authRoutes);
-  app.use("/api", profileRoutes);
   app.use("/api/ente", createEnteRoutes(enteAuthorization));
   app.use("/api/routes", routeRoutes);
   app.use("/api/sync", syncRoutes);
+  app.use("/api", profileRoutes);
   app.use(notFoundHandler);
   app.use(errorHandler);
 
