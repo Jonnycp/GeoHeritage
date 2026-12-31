@@ -1,14 +1,13 @@
 import { Icon } from "@iconify/react";
-import {
-  type RouteStop,
-  type StopLandmarkType,
-} from "../../data/routes";
+import type { LandmarkType, Stop } from "@geoheritage/types";
+
+type IslandStop = Pick<Stop, "id" | "order" | "shortName" | "landmarkType">;
 
 function LandmarkArt({
   type,
   isLocked,
 }: {
-  type: StopLandmarkType;
+  type: LandmarkType;
   isLocked: boolean;
 }) {
   const colors = isLocked
@@ -153,7 +152,7 @@ function StopIsland({
   stars,
   onClick,
 }: {
-  stop: RouteStop;
+  stop: IslandStop;
   state: "completed" | "current" | "locked";
   stars: number;
   onClick: () => void;
