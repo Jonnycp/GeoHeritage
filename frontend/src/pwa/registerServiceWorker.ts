@@ -6,7 +6,7 @@ const listeners = new Set<Listener>();
 
 /** Registra il Service Worker (solo in produzione) e segnala quando c'è un aggiornamento. */
 export function registerServiceWorker() {
-  if (!("serviceWorker" in navigator) || import.meta.env.MODE === "DEV") return;
+  if (!("serviceWorker" in navigator) || import.meta.env.VITE_MODE === "DEV") return;
   const wb = new Workbox("/sw.js", { type: "module" });
   wb.addEventListener("waiting", () => {
     waiting = wb;
