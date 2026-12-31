@@ -1,183 +1,136 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "@iconify/react";
-import Button from "../../components/ui/Button";
-import Mascot from "../../components/brand/Mascot";
-import { getRouteById } from "../../data/routes";
-import BackButton from "../../components/ui/BackButton";
-import ProgressBar from "../../components/ui/ProgressBar";
-import NoRoute from "../../components/route/NoRoute";
 import clouds from "../../../assets/clouds.svg";
+import Mascot from "../../components/brand/Mascot";
+import BackButton from "../../components/ui/BackButton";
+import Button from "../../components/ui/Button";
+import ProgressBar from "../../components/ui/ProgressBar";
+import { game, offlinePacks, poiRepository } from "../../composition";
+import { ApiError } from "../../data/api/RestApiClient";
+import type { DownloadProgress, DownloadStepId } from "../../data/offline/OfflinePackService";
 
-const OFFLINE_STORAGE_KEY = "geoheritage:offline-routes";
-const TOTAL_SIZE_MB = 38;
-
-interface DownloadStep {
-  id: string;
-  label: string;
-  minDonePercent: number;
-  minActivePercent: number;
-}
-
-const DOWNLOAD_STEPS: DownloadStep[] = [
-  {
-    id: "map",
-    label: "Mappa e percorso",
-    minActivePercent: 0,
-    minDonePercent: 26,
-  },
-  {
-    id: "stories",
-    label: "Storie e quiz",
-    minActivePercent: 26,
-    minDonePercent: 48,
-  },
-  {
-    id: "media",
-    label: "Immagini e audio",
-    minActivePercent: 48,
-    minDonePercent: 84,
-  },
-  {
-    id: "surroundings",
-    label: "Mappa dei dintorni",
-    minActivePercent: 84,
-    minDonePercent: 100,
-  },
+const STEPS: { id: DownloadStepId; label: string }[] = [
+  { id: "map", label: "Mappa e percorso" },
+  { id: "stories", label: "Storie e quiz" },
+  { id: "media", label: "Immagini e audio" },
+  { id: "surroundings", label: "Mappa dei dintorni" },
 ];
 
-function markOfflineReady(routeId: number) {
-  try {
-    const raw = localStorage.getItem(OFFLINE_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    const current = Array.isArray(parsed) ? parsed.map(Number) : [];
-    if (!current.includes(routeId)) {
-      localStorage.setItem(
-        OFFLINE_STORAGE_KEY,
-        JSON.stringify([...current, routeId])
-      );
-    }
-  } catch {
-    // Ignore storage quota errors in restricted environments
-  }
-}
-
 export default function DownloadOffline() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const navigate = useNavigate();
-  const route = getRouteById(id);
-
-  const [progress, setProgress] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<DownloadProgress>({
+    step: "map",
+    done: [],
+    percent: 0,
+    bytes: 0,
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    if (!route) return;
-
-    const timer = window.setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          window.clearInterval(timer);
-          return 100;
-        }
-        const next = Math.min(100, prev + 2);
-        if (next === 100) {
-          markOfflineReady(route.id);
-          window.clearInterval(timer);
-        }
-        return next;
+    if (!id) return;
+    const controller = new AbortController();
+    offlinePacks
+      .download(id, setState, controller.signal)
+      .catch((e: unknown) => {
+        if ((e as DOMException)?.name === "AbortError") return;
+        setError(
+          e instanceof ApiError
+            ? e.message
+            : "Errore durante il download. Controlla la connessione e riprova.",
+        );
       });
-    }, 65);
+    return () => controller.abort();
+  }, [id, attempt]);
 
-    return () => window.clearInterval(timer);
-  }, [route]);
+  const isComplete = state.percent >= 100 && !error;
+  const downloadedMb = (state.bytes / (1024 * 1024)).toFixed(1).replace(".", ",");
 
-  if (!route) {
-    return <NoRoute />;
+  async function handleStart() {
+    if (!isComplete || starting) return;
+    setStarting(true);
+    try {
+      const pkg = await poiRepository.getRoutePackage(id);
+      if (pkg) await game.startRun(pkg);
+    } finally {
+      setStarting(false);
+      navigate(`/percorso/${id}/gioca`, { replace: true });
+    }
   }
-
-  const isComplete = progress >= 100;
-  const downloadedMb = Math.round((progress / 100) * TOTAL_SIZE_MB);
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col bg-bg px-5 pt-7 pb-8">
       <img
-            src={clouds}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -z-10 w-full max-w-md object-contain"
-          />
+        src={clouds}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute -z-10 w-full max-w-md object-contain"
+      />
 
       <header className="fixed z-20 flex items-center">
         <BackButton />
       </header>
 
-      {/* Mascotte e fumetto */}
       <section className="relative z-10 mt-2 flex justify-center">
         <Mascot
           variant="felice"
           imgClassName="w-42 shrink-0"
           bubbleClassName="-ml-2 max-w-[195px]"
         >
-          {isComplete
-            ? "Tutto pronto! Ora puoi giocare anche senza rete!"
-            : "Scarico tutto adesso: dopo puoi giocare anche senza rete!"}
+          {error
+            ? "Ops, serve internet per scaricare il percorso!"
+            : isComplete
+              ? "Tutto pronto! Ora puoi giocare anche senza rete!"
+              : "Scarico tutto adesso: dopo puoi giocare anche senza rete!"}
         </Mascot>
       </section>
 
-      {/* Scheda avanzamento download */}
       <section
         aria-label="Avanzamento download offline"
         className="relative z-10 mt-2 rounded-2xl bg-white p-5 shadow-glass"
       >
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-title text-xl font-bold text-text">
-            {isComplete ? "Percorso pronto!" : "Preparo il percorso"}
+            {error ? "Download interrotto" : isComplete ? "Percorso pronto!" : "Preparo il percorso"}
           </h1>
           <span className="font-title text-2xl font-bold text-primary">
-            {progress}%
+            {state.percent}%
           </span>
         </div>
 
-        {/* Barra di avanzamento */}
-        <ProgressBar progress={progress} />
+        <ProgressBar progress={state.percent} />
 
-        {/* Checklist risorse offline */}
         <ul className="mt-5 flex flex-col gap-3.5">
-          {DOWNLOAD_STEPS.map((step) => {
-            const state =
-              progress >= step.minDonePercent
-                ? "done"
-                : progress >= step.minActivePercent
-                  ? "active"
-                  : "pending";
+          {STEPS.map((step) => {
+            const status = state.done.includes(step.id)
+              ? "done"
+              : state.step === step.id && !error
+                ? "active"
+                : "pending";
 
             return (
-              <li
-                key={step.id}
-                className="flex items-center justify-between gap-3"
-              >
+              <li key={step.id} className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {state === "done" && (
+                  {status === "done" && (
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#248A4D] text-white">
                       <Icon icon="lucide:check" className="h-4 w-4 stroke-3" />
                     </span>
                   )}
-
-                  {state === "active" && (
+                  {status === "active" && (
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F7C531] text-text">
-                      <Icon
-                        icon="lucide:arrow-down-to-line"
-                        className="h-4 w-4"
-                      />
+                      <Icon icon="lucide:arrow-down-to-line" className="h-4 w-4" />
                     </span>
                   )}
-
-                  {state === "pending" && (
+                  {status === "pending" && (
                     <span className="h-7 w-7 shrink-0 rounded-full bg-secondary/20" />
                   )}
 
                   <span
                     className={`text-[15px] ${
-                      state === "pending"
+                      status === "pending"
                         ? "font-semibold text-text-darker/75"
                         : "font-bold text-text"
                     }`}
@@ -188,18 +141,10 @@ export default function DownloadOffline() {
 
                 <span
                   className={`text-xs ${
-                    state === "active"
-                      ? "font-bold text-text-darker"
-                      : state === "done"
-                        ? "font-semibold text-text-darker"
-                        : "font-semibold text-text-darker/75"
+                    status === "active" ? "font-bold text-text-darker" : "font-semibold text-text-darker/75"
                   }`}
                 >
-                  {state === "done"
-                    ? "fatto"
-                    : state === "active"
-                      ? "in corso"
-                      : "in attesa"}
+                  {status === "done" ? "fatto" : status === "active" ? "in corso" : "in attesa"}
                 </span>
               </li>
             );
@@ -207,19 +152,31 @@ export default function DownloadOffline() {
         </ul>
 
         <p className="mt-5 text-xs font-semibold text-text-darker">
-          {TOTAL_SIZE_MB} MB in totale · {downloadedMb} MB scaricati
+          {error ? error : `${downloadedMb} MB scaricati sul dispositivo`}
         </p>
       </section>
 
-      {/* Pulsante finale "Inizia a giocare" */}
       <div className="relative z-10 mt-auto flex flex-col gap-3 pt-6">
+        {error ? (
           <Button
             variant="primary"
-            onClick={() => navigate(`/percorso/${route.id}/gioca`)}
-            disabled={!isComplete}
+            onClick={() => {
+              setError(null);
+              setState({ step: "map", done: [], percent: 0, bytes: 0 });
+              setAttempt((a) => a + 1);
+            }}
           >
-            Inizia a giocare
+            Riprova download
           </Button>
+        ) : (
+          <Button
+            variant="primary"
+            onClick={() => void handleStart()}
+            disabled={!isComplete || starting}
+          >
+            {starting ? "Avvio…" : "Inizia a giocare"}
+          </Button>
+        )}
       </div>
     </main>
   );
