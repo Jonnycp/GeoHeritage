@@ -3,50 +3,26 @@ import { useNavigate } from "react-router";
 import { Icon } from "@iconify/react";
 import PageHeader from "../../components/layout/PageHeader";
 import SettingsRow from "../../components/profile/SettingsRow";
-import ToggleSwitch from "../../components/ui/ToggleSwitch";
 import Toast from "../../components/ui/Toast";
+import ToggleSwitch from "../../components/ui/ToggleSwitch";
+import { auth, poiRepository, settings as settingsStore } from "../../composition";
+import type { UserSettings } from "../../core/settings/SettingsStore";
+import { useAsync, useSettings } from "../../hooks/useStores";
 
-export type AppLanguage = "it" | "en";
-
-export interface UserSettings {
-  language: AppLanguage;
-  notifications: boolean;
-  vibrationOnArrival: boolean;
-  soundsAndMusic: boolean;
-  wifiOnlyDownload: boolean;
-}
-
-const STORAGE_KEY = "geoheritage_user_settings";
 const APP_NAME = "GeoHeritage";
 const APP_VERSION = "1.0";
 
-const DEFAULT_SETTINGS: UserSettings = {
-  language: "it",
-  notifications: true,
-  vibrationOnArrival: true,
-  soundsAndMusic: false,
-  wifiOnlyDownload: true,
-};
-
-function loadInitialSettings(): UserSettings {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const saved = raw ? (JSON.parse(raw) as Partial<UserSettings>) : {};
-    return { ...DEFAULT_SETTINGS, ...saved };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
-
 export default function Settings() {
   const navigate = useNavigate();
-
-  const [settings, setSettings] = useState<UserSettings>(loadInitialSettings);
+  const userSettings = useSettings();
+  const packs = useAsync(() => poiRepository.listPackages(), []);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Dati percorsi scaricati (in futuro collegabili a IndexedDB / Cache API)
-  const downloadedRoutesCount = 2;
-  const downloadedSizeMb = 76;
+  const downloadedRoutesCount = packs.data?.length ?? 0;
+  const downloadedSizeMb = Math.round(
+    (packs.data ?? []).reduce((sum, p) => sum + (p.sizeBytesEstimate ?? 0), 0) /
+      (1024 * 1024),
+  );
 
   function showToast(msg: string) {
     setToastMessage(msg);
@@ -59,37 +35,25 @@ export default function Settings() {
     key: K,
     value: UserSettings[K],
   ) {
-    setSettings((prev) => {
-      const next = { ...prev, [key]: value };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignora errori quota/private mode
-      }
-      return next;
-    });
-
+    settingsStore.set(key, value);
     if (key === "vibrationOnArrival" && value === true) {
       navigator.vibrate?.(40);
     }
   }
 
-  function handleConfirmLogout() {
-    navigate("/");
+  async function handleConfirmLogout() {
+    await auth.logout();
+    navigate("/", { replace: true });
   }
 
   return (
     <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-bg">
-      {/* 1. HEADER */}
       <div className="shrink-0 px-4 pt-9 pb-3">
         <PageHeader title="Impostazioni" />
       </div>
 
-      {/* 2. I TRE GRUPPI DI CARD SCROLLABILI */}
       <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-8">
-        {/* GRUPPO 1: Lingua, Notifiche, Vibrazione, Suoni */}
         <section className="divide-y divide-slate-100 overflow-hidden rounded-[26px] bg-white shadow-soft">
-          {/* Lingua (IT / EN) */}
           <SettingsRow
             label="Lingua"
             iconBgClass="bg-[#dcf5f0] text-[#179985]"
@@ -101,7 +65,7 @@ export default function Settings() {
                 className="inline-flex items-center rounded-full bg-[#e3f4f0] p-1"
               >
                 {(["it", "en"] as const).map((lang) => {
-                  const isActive = settings.language === lang;
+                  const isActive = userSettings.language === lang;
                   return (
                     <button
                       key={lang}
@@ -121,7 +85,6 @@ export default function Settings() {
             }
           />
 
-          {/* Notifiche */}
           <SettingsRow
             label="Notifiche"
             iconBgClass="bg-[#ffeedb] text-[#f07c38]"
@@ -129,54 +92,45 @@ export default function Settings() {
             rightElement={
               <ToggleSwitch
                 ariaLabel="Attiva o disattiva notifiche"
-                checked={settings.notifications}
+                checked={userSettings.notifications}
                 onChange={(val) => updateSetting("notifications", val)}
               />
             }
           />
 
-          {/* Vibrazione all'arrivo */}
           <SettingsRow
             label="Vibrazione all'arrivo"
             iconBgClass="bg-[#efe6fe] text-[#7c4dff]"
-            icon={
-              <Icon icon="lucide:smartphone" className="h-5 w-5 stroke-2" />
-            }
+            icon={<Icon icon="lucide:smartphone" className="h-5 w-5 stroke-2" />}
             rightElement={
               <ToggleSwitch
                 ariaLabel="Attiva o disattiva vibrazione all'arrivo"
-                checked={settings.vibrationOnArrival}
+                checked={userSettings.vibrationOnArrival}
                 onChange={(val) => updateSetting("vibrationOnArrival", val)}
               />
             }
           />
 
-          {/* Suoni e musica */}
           <SettingsRow
             label="Suoni e musica"
             iconBgClass="bg-[#fde6e7] text-[#e85d63]"
-            icon={
-              <Icon icon="lucide:volume-2" className="h-5 w-5 stroke-2" />
-            }
+            icon={<Icon icon="lucide:volume-2" className="h-5 w-5 stroke-2" />}
             rightElement={
               <ToggleSwitch
                 ariaLabel="Attiva o disattiva suoni e musica"
-                checked={settings.soundsAndMusic}
+                checked={userSettings.soundsAndMusic}
                 onChange={(val) => updateSetting("soundsAndMusic", val)}
               />
             }
           />
         </section>
 
-        {/* GRUPPO 2: Percorsi scaricati, Scarica solo con Wi-Fi */}
         <section className="divide-y divide-slate-100 overflow-hidden rounded-[26px] bg-white shadow-soft">
           <SettingsRow
             label="Percorsi scaricati"
             detailText={`${downloadedRoutesCount} · ${downloadedSizeMb} MB`}
             iconBgClass="bg-[#dcf5f0] text-[#179985]"
-            icon={
-              <Icon icon="lucide:download" className="h-5 w-5 stroke-2" />
-            }
+            icon={<Icon icon="lucide:download" className="h-5 w-5 stroke-2" />}
             onClick={() => navigate("/sync")}
           />
 
@@ -187,28 +141,27 @@ export default function Settings() {
             rightElement={
               <ToggleSwitch
                 ariaLabel="Scarica solo con Wi-Fi"
-                checked={settings.wifiOnlyDownload}
+                checked={userSettings.wifiOnlyDownload}
                 onChange={(val) => updateSetting("wifiOnlyDownload", val)}
               />
             }
           />
         </section>
 
-        {/* GRUPPO 3: Privacy e dati, Aiuto, Esci */}
         <section className="divide-y divide-slate-100 overflow-hidden rounded-[26px] bg-white shadow-soft">
           <SettingsRow
             label="Privacy e dati"
             iconBgClass="bg-[#e6ecf0] text-[#365568]"
             icon={<Icon icon="lucide:lock" className="h-5 w-5 stroke-2" />}
-            onClick={() => showToast("Informativa privacy salvata in locale")}
+            onClick={() =>
+              showToast("Foto e selfie restano solo sul tuo dispositivo")
+            }
           />
 
           <SettingsRow
             label="Aiuto"
             iconBgClass="bg-[#fef4d3] text-[#d99b1e]"
-            icon={
-              <Icon icon="lucide:help-circle" className="h-5 w-5 stroke-2" />
-            }
+            icon={<Icon icon="lucide:help-circle" className="h-5 w-5 stroke-2" />}
             onClick={() => showToast("Centro assistenza in arrivo!")}
           />
 
@@ -216,20 +169,16 @@ export default function Settings() {
             label="Esci"
             iconBgClass="bg-[#fde6e7] text-[#e85d63]"
             icon={<Icon icon="lucide:log-out" className="h-5 w-5 stroke-2" />}
-            onClick={() => handleConfirmLogout()}
+            onClick={() => void handleConfirmLogout()}
           />
         </section>
 
-        {/* Versione app in basso */}
         <p className="pt-1 text-center text-xs font-semibold text-text/45">
           {APP_NAME} - versione {APP_VERSION}
         </p>
       </main>
 
-      {/* Toast leggero per voci secondarie */}
-      {toastMessage && (
-        <Toast message={toastMessage} />
-      )}
+      {toastMessage && <Toast message={toastMessage} />}
     </div>
   );
 }
