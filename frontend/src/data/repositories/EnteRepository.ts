@@ -1,5 +1,4 @@
 import type {
-  AuthSession,
   EnteDashboard,
   EntePlayerRow,
   EnteQrCode,
@@ -17,36 +16,6 @@ export class EnteRepository {
     this.api = api;
   }
 
-  requestOtp(email: string, signup?: { nickname?: string }) {
-    return this.api.post<{ ok: true }>("/auth/otp/request", {
-      email,
-      ...(signup ? { signup } : {}),
-    });
-  }
-  verifyOtp(
-    email: string,
-    code: string,
-    ente?: {
-      name: string;
-      city: string;
-      address: string;
-      vatNumber: string;
-      phone?: string;
-      website?: string;
-    },
-  ) {
-    return this.api.post<AuthSession>("/auth/otp/verify", {
-      email,
-      code,
-      ...(ente ? { ente } : {}),
-    });
-  }
-  logout() {
-    return this.api.post<void>("/auth/logout").finally(() => this.api.setToken(null));
-  }
-  status() {
-    return this.api.get<{ status: string; rejectionReason?: string }>("/ente/status");
-  }
   dashboard() {
     return this.api.get<EnteDashboard>("/ente/dashboard");
   }
@@ -88,11 +57,17 @@ export class EnteRepository {
   createQr(label: string, placement: string) {
     return this.api.post<EnteQrCode>("/ente/qrcodes", { label, placement });
   }
-  updateQr(id: string, patch: { label?: string; placement?: string }) {
+  updateQr(
+    id: string,
+    patch: { label?: string; placement?: string; isPrimary?: boolean },
+  ) {
     return this.api.patch<EnteQrCode>(
       `/ente/qrcodes/${encodeURIComponent(id)}`,
       patch,
     );
+  }
+  deleteQr(id: string) {
+    return this.api.delete<void>(`/ente/qrcodes/${encodeURIComponent(id)}`);
   }
   players() {
     return this.api.get<EntePlayerRow[]>("/ente/players");
