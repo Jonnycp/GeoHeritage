@@ -1,7 +1,4 @@
-import type { GeofenceState, LatLng } from "@geoheritage/types";
-
-export const T_ENTER_METERS = 20;
-export const T_EXIT_METERS = 25;
+import type { LatLng } from "@geoheritage/types";
 
 export function haversineMeters(a: LatLng, b: LatLng): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -30,21 +27,6 @@ export function calculateBearingDeg(from: LatLng, to: LatLng): number {
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} m`;
   return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
-}
-
-/**
- * Macchina a stati finiti con isteresi (T_enter = 20m, T_exit = 25m):
- * evita oscillazioni continue dovute al jitter GPS sul bordo della tappa.
- */
-export function stepGeofenceHysteresis(
-  prev: GeofenceState,
-  distanceMeters: number,
-  enterMeters = T_ENTER_METERS,
-  exitMeters = T_EXIT_METERS,
-): GeofenceState {
-  if (distanceMeters < enterMeters) return "ACTIVE";
-  if (distanceMeters > exitMeters) return "INACTIVE";
-  return prev === "INACTIVE" ? "INACTIVE" : "BUFFER";
 }
 
 /** Tile XYZ che coprono un bounding box a un certo zoom (per il download offline). */
