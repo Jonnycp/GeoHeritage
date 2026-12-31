@@ -43,14 +43,15 @@ export function useOnline() {
 }
 
 /** Caricamento asincrono con stato (dati, errore, ricarica) */
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
+export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[]) {
+  const [tick, setTick] = useState(0);
   const [state, setState] = useState<{
     data: T | undefined;
     error: unknown;
-    loading: boolean;
-  }>({ data: undefined, error: null, loading: true });
-  const [tick, setTick] = useState(0);
+    settledKey: string;
+  }>({ data: undefined, error: null, settledKey: "" });
   const fnRef = useRef(fn);
+  const requestKey = `${JSON.stringify(deps)}:${tick}`;
 
   useEffect(() => {
     fnRef.current = fn;
@@ -58,18 +59,23 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
 
   useEffect(() => {
     let alive = true;
-    setState((s) => ({ ...s, loading: true }));
     fnRef.current().then(
-      (data) => alive && setState({ data, error: null, loading: false }),
-      (error: unknown) => alive && setState((s) => ({ data: s.data, error, loading: false })),
+      (data) => alive && setState({ data, error: null, settledKey: requestKey }),
+      (error: unknown) =>
+        alive && setState((s) => ({ data: s.data, error, settledKey: requestKey })),
     );
     return () => {
       alive = false;
     };
-  }, [...deps, tick]);
+  }, [requestKey]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  return { ...state, reload };
+  return {
+    data: state.data,
+    error: state.error,
+    loading: state.settledKey !== requestKey,
+    reload,
+  };
 }
 
 /**

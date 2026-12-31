@@ -192,13 +192,13 @@ export class GameService {
     const results = run.challengeResults.filter((r) => r.stopId === stop.id);
     const max = stop.challenges.reduce((n, c) => n + c.points, 0);
     const earned = results.reduce((n, r) => n + r.points, 0);
-    const { checkpoint: _c, ...rest } = run;
     const next: RouteRun = {
-      ...rest,
+      ...run,
       points: run.points + stop.arrivalPoints,
       completedStopIds: [...run.completedStopIds, stop.id],
       starsByStopId: { ...run.starsByStopId, [stop.id]: calculateStars(earned, max) },
     };
+    delete next.checkpoint;
     await this.save(next);
     await this.enqueue(
       next,
