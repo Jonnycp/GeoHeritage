@@ -23,11 +23,16 @@ const updateQrSchema = z
   })
   .refine((patch) => Object.keys(patch).length > 0);
 
-const imageExtensions: Record<string, string> = {
+const mediaExtensions: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
   "image/gif": ".gif",
+  "audio/mpeg": ".mp3",
+  "audio/mp4": ".m4a",
+  "audio/ogg": ".ogg",
+  "audio/webm": ".webm",
+  "audio/aac": ".aac",
 };
 const mediaDirectory = resolve(process.env.MEDIA_DIR ?? "media");
 mkdirSync(mediaDirectory, { recursive: true });
@@ -35,13 +40,13 @@ const upload = multer({
   storage: multer.diskStorage({
     destination: mediaDirectory,
     filename: (_req, file, callback) => {
-      const extension = imageExtensions[file.mimetype];
-      if (!extension) return callback(new Error("Formato immagine non supportato."), "");
+      const extension = mediaExtensions[file.mimetype];
+      if (!extension) return callback(new Error("Formato file non supportato."), "");
       callback(null, `${randomUUID()}${extension}`);
     },
   }),
   limits: { fileSize: 8 * 1024 * 1024 },
-  fileFilter: (_req, file, callback) => callback(null, Object.hasOwn(imageExtensions, file.mimetype)),
+  fileFilter: (_req, file, callback) => callback(null, Object.hasOwn(mediaExtensions, file.mimetype)),
 });
 
 export interface EnteRouteAuthorization {
@@ -114,6 +119,10 @@ export function createEnteRoutes(authorization: EnteRouteAuthorization) {
     res.status(204).end();
   });
 
+  router.get("/players", async (req, res) => {
+    res.json(await EnteService.players(authorization.resolveEnteId(req)));
+  });
+
   router.post(
     "/media",
     (req, res, next) => {
@@ -125,7 +134,7 @@ export function createEnteRoutes(authorization: EnteRouteAuthorization) {
       });
     },
     (req, res, next) => {
-      if (!req.file) return next(badRequest("INVALID_MEDIA", "Carica un'immagine valida."));
+      if (!req.file) return next(badRequest("INVALID_MEDIA", "Carica un'immagine o un file audio valido."));
       const baseUrl = process.env.PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
       res.status(201).json({ url: `${baseUrl}/media/${req.file.filename}` });
     },
