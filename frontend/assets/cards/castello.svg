@@ -1,0 +1,20 @@
+<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+          <rect width="96" height="96" fill="#ddf1ee" />
+          <path d="M0 70 Q48 63 96 70 L96 96 L0 96 Z" fill="#bce4be" />
+
+          <rect x="20" y="30" width="15" height="42" fill="#d9c6a3" />
+          <rect x="61" y="30" width="15" height="42" fill="#d9c6a3" />
+          <rect x="32" y="38" width="32" height="34" fill="#ead9b7" />
+
+          <rect x="20" y="25" width="4" height="5" fill="#d9c6a3" />
+          <rect x="26" y="25" width="4" height="5" fill="#d9c6a3" />
+          <rect x="31" y="25" width="4" height="5" fill="#d9c6a3" />
+          <rect x="61" y="25" width="4" height="5" fill="#d9c6a3" />
+          <rect x="66" y="25" width="4" height="5" fill="#d9c6a3" />
+          <rect x="72" y="25" width="4" height="5" fill="#d9c6a3" />
+        
+          <line x1="48" y1="22" x2="48" y2="38" stroke="#7d6447" strokeWidth="2" />
+          <polygon points="48,22 58,26 48,30" fill="#ff7a29" />
+         
+          <path d="M41 72 V57 A7 7 0 0 1 55 57 V72 Z" fill="#7c5338" />
+        </svg>

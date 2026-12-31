@@ -24,13 +24,22 @@
     "type": "git",
     "url": "git+https://github.com/jonnycp/geoHeritage.git"
   },
+  "devDependencies": {
+    "@vitejs/devtools-vitest": "^0.8.3",
+    "@vitest/ui": "^4.1.12",
+    "typescript": "6.0.3"
+  },
   "license": "ISC",
   "author": "Jonathan Caputo, Matteo Romano, Francesca Augello, Federica Vernì",
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
     "dev:frontend": "npm run dev -w frontend",
-    "dev:api": "npm run dev -w backend",
-    "test": "npm run test -w frontend"
+    "dev:api": "npm run dev -w @geoheritage/backend",
+    "seed": "npm run seed -w @geoheritage/backend",
+    "ente": "npm run ente -w @geoheritage/backend --",
+    "build": "npm run build -w @geoheritage/backend && npm run build -w frontend",
+    "typecheck": "npm run typecheck -w @geoheritage/backend && npm run typecheck -w frontend",
+    "test": "npm run test -w @geoheritage/backend"
   }
 }

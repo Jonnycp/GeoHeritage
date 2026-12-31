@@ -17,8 +17,10 @@
   --color-paper-border:#D9A85F; 
   --color-paper-text:#6B4A2B;
 
-  --font-title: "Fredoka", system-ui, sans-serif;
-  --font-text: "Nunito", system-ui, sans-serif;
+  --font-title: "Fredoka Variable", "Fredoka", system-ui, sans-serif;
+  --font-text: "Nunito Variable", "Nunito", system-ui, sans-serif;
+  --font-sans: "Nunito Variable", "Nunito", system-ui, sans-serif;
+
 
   --shadow-soft: 0 6px 16px rgb(22 56 74 / 0.14);
   --shadow-glass:
@@ -41,4 +43,59 @@
     background: var(--color-bg);
     overscroll-behavior: none;
   }
+}
+
+.arrival-backdrop {
+  background: linear-gradient(180deg, rgb(55 160 157 / 88%), rgb(34 153 126 / 88%));
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.arrival-rings {
+  aspect-ratio: 1;
+}
+
+.arrival-ring {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 22%);
+  animation: arrival-wave 3s ease-out infinite;
+}
+
+.arrival-ring-one {
+  inset: 0;
+}
+
+.arrival-ring-two {
+  inset: 18%;
+  animation-delay: 0.65s;
+}
+
+.arrival-ring-three {
+  inset: 34%;
+  animation-delay: 1.3s;
+}
+
+@keyframes arrival-wave {
+  0% {
+    opacity: 0.1;
+    transform: scale(0.78);
+  }
+  45% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival-ring {
+    animation: none;
+  }
+}
+
+.maplibregl-ctrl-geolocate {
+  display: none !important;
 }
